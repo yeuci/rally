@@ -100,7 +100,7 @@ describe('SushiRoom', () => {
     assert.equal(server.metadata.phase, 'open');
     assert.equal(server.metadata.day, 1);
     assert.equal(server.metadata.serverVersion, SERVER_VERSION);
-    assert.equal(SERVER_VERSION, 5);
+    assert.ok(SERVER_VERSION >= 5, 'the sushi room came with server v5');
     const x0 = me(a.room).x;
     seq = 0;
     sendRaw(a.room, 'input', { mx: 3, my: 0, b: 0, p: 0, t: -1, s: ++seq });

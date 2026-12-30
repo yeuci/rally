@@ -111,6 +111,21 @@
         "$TURBO_DEFAULT$",
         "../scripts/**"
       ]
+    },
+    "@rally/game-keep#typecheck": {
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "../scripts/**"
+      ]
+    },
+    "@rally/game-keep#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "../scripts/**"
+      ]
     }
   }
 }

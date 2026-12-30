@@ -40,6 +40,7 @@ export const DEV_GAME_PRESETS: readonly DevGamePreset[] = [
   { id: 'sawline', title: 'Sawline', port: 5196, room: null, orientation: 'portrait' },
   { id: 'topple', title: 'Topple', port: 5197, room: null, orientation: 'portrait' },
   { id: 'fold', title: 'Fold', port: 5198, room: null, orientation: 'landscape' },
+  { id: 'keep', title: 'Hold the Keep', port: 5202, room: 'keep', orientation: 'portrait' },
 ];
 
 /** The room types the presets use, for the launcher's error message. */
