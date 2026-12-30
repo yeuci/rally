@@ -115,7 +115,7 @@ describe('NorthdaleRoom', () => {
     assert.equal(view(alice).pickups.size, 4, 'the truck parts lie out in town');
     await waitFor(() => view(alice).players.get(alice.sessionId)!.name === 'guest-Alice', 'renamed');
     assert.equal(view(alice).players.get(alice.sessionId)!.uid, '', 'a guest has no user id for the host menu');
-    assert.equal(SERVER_VERSION, 5);
+    assert.ok(SERVER_VERSION >= 5, 'the northdale room came with server v5');
     assert.deepEqual(
       {
         gameId: server.metadata.gameId,

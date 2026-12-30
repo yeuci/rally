@@ -1,0 +1,63 @@
+{
+  "id": "outnumber",
+  "version": "0.1.0",
+  "title": "Outnumber",
+  "description": "Everyone in the arena wears a number. Eat anyone lower, run from anyone higher, and be the first to reach 100. Then it flips: for a few seconds the small eat the big, and whoever was winning is dinner. 2–8 players.",
+  "genres": ["party", "arena"],
+  "icon": "art/icon.webp",
+  "cover": "art/cover.webp",
+  "feature": "art/feature.webp",
+  "screenshots": ["art/shot-1.webp", "art/shot-2.webp", "art/shot-3.webp"],
+  "engine": "playcanvas",
+  "entry": "index.html",
+  "orientation": "portrait",
+  "players": { "min": 2, "max": 8 },
+  "modes": ["quick", "browser", "private"],
+  "server": { "room": "outnumber", "minVersion": 7 },
+  "sdk": "^0.1",
+  "ageRating": "9+",
+  "leaderboards": [
+    { "id": "wins", "sort": "desc", "mode": "total" },
+    { "id": "streak", "sort": "desc", "maxScorePerMinute": 60 }
+  ],
+  "achievements": [
+    {
+      "key": "first_win",
+      "title": "Top of the Food Chain",
+      "hidden": false,
+      "description": "Win a match.",
+      "icon": "🏆"
+    },
+    { "key": "century", "title": "Century", "hidden": false, "description": "Reach 100.", "icon": "💯" },
+    {
+      "key": "untouched",
+      "title": "Untouched",
+      "hidden": false,
+      "description": "Win a match without being eaten.",
+      "icon": "🛡️"
+    },
+    {
+      "key": "hungry",
+      "title": "Still Hungry",
+      "hidden": false,
+      "description": "Eat three players in a row without being eaten.",
+      "icon": "🍽️"
+    },
+    {
+      "key": "payback",
+      "title": "Payback",
+      "hidden": false,
+      "description": "Eat someone who ate you earlier in the match.",
+      "icon": "🔄"
+    },
+    {
+      "key": "fast_food",
+      "title": "Fast Food",
+      "hidden": false,
+      "description": "Eat a player in the middle of a dash.",
+      "icon": "🍔"
+    }
+  ],
+  "capabilities": [],
+  "minAppVersion": "0.0.0"
+}

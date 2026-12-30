@@ -22,6 +22,7 @@
     "@colyseus/tools": "^0.18.11",
     "@rally/game-gunrun-server": "workspace:*",
     "@rally/game-northdale-server": "workspace:*",
+    "@rally/game-outnumber-server": "workspace:*",
     "@rally/game-overrun-server": "workspace:*",
     "@rally/game-sumo-server": "workspace:*",
     "@rally/game-sushi-server": "workspace:*",
