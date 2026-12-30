@@ -441,7 +441,7 @@ canvas {
   position: absolute;
   inset: 0;
 }
-.pop {
+.pops .pop {
   position: absolute;
   left: 0;
   top: 0;
@@ -452,7 +452,7 @@ canvas {
   paint-order: stroke fill;
   animation: rise 900ms ease-out forwards;
 }
-.pop.big {
+.pops .pop.big {
   font-size: 44px;
 }
 @keyframes rise {
