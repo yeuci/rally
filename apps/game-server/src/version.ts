@@ -7,5 +7,7 @@
  * - 3: the `overrun` room (games/overrun `server.minVersion` 3).
  * - 4: the `gunrun` room (games/gunrun `server.minVersion` 4).
  * - 5: the `northdale` and `sushi` rooms (games/northdale and games/sushi `server.minVersion` 5).
+ * - 6, 7, 8: reserved for the `surge`, `outnumber` and `keep` rooms, which are on their own branches.
+ * - 9: the `nap` room (games/nap `server.minVersion` 9).
  */
-export const SERVER_VERSION = 5;
+export const SERVER_VERSION = 9;

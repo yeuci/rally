@@ -7,6 +7,7 @@
 import { defineRoom } from 'colyseus';
 import { GunRunRoom } from './rooms/GunRunRoom.js';
 import { HelloRoom } from './rooms/HelloRoom.js';
+import { NapRoom } from './rooms/NapRoom.js';
 import { NorthdaleRoom } from './rooms/NorthdaleRoom.js';
 import { OverrunRoom } from './rooms/OverrunRoom.js';
 import { SumoRoom } from './rooms/SumoRoom.js';
@@ -19,6 +20,7 @@ export const rooms = {
   gunrun: defineRoom(GunRunRoom, { gameId: 'gunrun', maxClients: 8 }),
   northdale: defineRoom(NorthdaleRoom, { gameId: 'northdale', maxClients: 4 }),
   sushi: defineRoom(SushiRoom, { gameId: 'sushi', maxClients: 4 }),
+  nap: defineRoom(NapRoom, { gameId: 'nap', maxClients: 8 }),
 };
 
 export type RoomRegistry = typeof rooms;
