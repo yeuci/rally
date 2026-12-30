@@ -1,0 +1,356 @@
+import {
+  BOT_FILL,
+  BOT_NAMES,
+  BotDriver,
+  ClientMessage,
+  MAX_INPUTS_PER_SECOND,
+  MAX_PLAYERS,
+  RateWindow,
+  STATUSES,
+  ServerMessage,
+  SurgeMatch,
+  TICK_HZ,
+  matchAchievements,
+  parseInput,
+  sanitizeRules,
+  seedFrom,
+  type FxEvent,
+  type MatchEvent,
+  type MatchRules,
+  type MatchSummary,
+  type ResultMessage,
+} from '@rally/game-surge-server';
+import { serverConfig } from '../config.js';
+import { reportMatchResult, type MatchResult, type MatchResultPlayer, type RecordedMatch } from '../results.js';
+import { RallyRoom, type RallyClient, type RallyCreateOptions } from './RallyRoom.js';
+import { SurgePlayer, SurgeState } from './schema/SurgeState.js';
+
+/** What one player of a finished match is told; `recorded` is undefined for guests, whose message does not wait. */
+export function surgeResultFor(
+  matchId: string,
+  player: Pick<MatchResultPlayer, 'userId' | 'guest'>,
+  recorded: RecordedMatch | null | undefined,
+): ResultMessage {
+  if (player.guest) return { matchId, recorded: false, reason: 'guest' };
+  const entry = recorded && !recorded.duplicate ? recorded.players[player.userId.toLowerCase()] : undefined;
+  if (!entry) return { matchId, recorded: false, reason: 'unavailable' };
+  return { matchId, recorded: true, boards: entry.boards, unlocked: entry.unlocked };
+}
+
+/**
+ * The match as `server_record_match` takes it: bots are left out (they never write results or boards); `wins` (total)
+ * +1 for a signed-in winner, `crowd` (best) the size each signed-in player reached the ring with.
+ */
+export function surgeMatchResult(
+  summary: MatchSummary,
+  base: Pick<MatchResult, 'matchId' | 'gameId' | 'roomId' | 'private' | 'startedAt' | 'endedAt'>,
+  authOf: (sessionId: string) => { userId: string; guest: boolean } | undefined,
+): { result: MatchResult; seats: { sessionId: string; player: MatchResultPlayer }[] } {
+  const seats = summary.standings
+    .filter((st) => !st.bot)
+    .map((st) => {
+      const auth = authOf(st.id);
+      return {
+        sessionId: st.id,
+        player: {
+          userId: auth?.userId ?? `session:${st.id}`,
+          username: st.name,
+          guest: auth?.guest ?? true,
+          placement: st.placement,
+          score: st.entered,
+          achievements: matchAchievements(summary, st.id),
+        } satisfies MatchResultPlayer,
+      };
+    });
+  const crowd: Record<string, number> = {};
+  for (const { player } of seats) if (!player.guest && player.score > 0) crowd[player.userId] = player.score;
+  const winner = seats.find((s) => s.sessionId === summary.winner)?.player;
+  const result: MatchResult = {
+    ...base,
+    winnerUserId: winner && !winner.guest ? winner.userId : null,
+    durationSec: Math.round(summary.duration * 10) / 10,
+    rounds: 1,
+    leaderboardDeltas: winner && !winner.guest ? { wins: { [winner.userId]: 1 } } : {},
+    leaderboardScores: Object.keys(crowd).length ? { crowd } : {},
+    players: seats.map((s) => s.player),
+    details: {
+      reason: summary.reason,
+      winner: summary.standings.find((st) => st.id === summary.winner)?.name ?? null,
+      players: Object.fromEntries(
+        summary.standings.map((st) => [
+          st.name,
+          { bot: st.bot, entered: st.entered, arrival: st.arrival, beaten: st.beaten, lost: st.lost },
+        ]),
+      ),
+    },
+  };
+  return { result, seats };
+}
+
+export interface SurgeCreateOptions extends RallyCreateOptions {
+  /** Tests only (config `devRules`): shorter timers, the PRNG seed, how many bots to keep. */
+  rules?: Partial<MatchRules>;
+  seed?: number;
+  bots?: number;
+}
+
+/**
+ * Crowd Surge (games/surge): 2–8 crowds race down one track of one-use gates, then fight in a shrinking ring. All
+ * rules live in the engine-free `SurgeMatch` (@rally/game-surge-server); this class is the Colyseus adapter: it
+ * validates inputs, runs the bots, steps the match at a fixed `TICK_HZ`, mirrors it into the schema (patched at
+ * 20 Hz), broadcasts effects and reports each finished match.
+ *
+ * Quick-play rooms are topped up with bots to `BOT_FILL` crowds. Private rooms have none and wait for `start`.
+ */
+export class SurgeRoom extends RallyRoom<SurgeState> {
+  override state = new SurgeState();
+  override maxClients = MAX_PLAYERS;
+  match = new SurgeMatch();
+  bots = new BotDriver(this.match);
+
+  private readonly lastSeq = new Map<string, number>();
+  private readonly inputRate = new Map<string, RateWindow>();
+  private matchStartedAt = new Date();
+  private published = '';
+  private devRules = false;
+  /** Dev/test override of the bot fill (null: the quick-play rule). */
+  private botTarget: number | null = null;
+  private botSerial = 0;
+
+  messages = {
+    [ClientMessage.input]: (client: RallyClient, raw: unknown) => {
+      const id = client.sessionId;
+      let rate = this.inputRate.get(id);
+      if (!rate) this.inputRate.set(id, (rate = new RateWindow(MAX_INPUTS_PER_SECOND)));
+      if (!rate.allow(Date.now())) return;
+      const input = parseInput(raw);
+      if (!input || input.seq <= (this.lastSeq.get(id) ?? -1)) return;
+      this.lastSeq.set(id, input.seq);
+      this.match.setInput(id, input.stick);
+    },
+    [ClientMessage.start]: () => {
+      this.match.requestStart();
+    },
+    [ClientMessage.dev]: (client: RallyClient, raw: unknown) => {
+      if (this.devRules) this.devCommand(client, raw);
+    },
+  };
+
+  protected override onGameCreate(options: SurgeCreateOptions) {
+    this.devRules = serverConfig().devRules;
+    const seed = this.devRules && typeof options.seed === 'number' ? options.seed >>> 0 : seedFrom(this.roomId);
+    this.match = new SurgeMatch({
+      seed,
+      rules: {
+        ...(this.isPrivateRoom ? { autoStart: false } : {}),
+        ...(this.devRules ? sanitizeRules(options.rules) : {}),
+      },
+    });
+    this.bots = new BotDriver(this.match, seed ^ 0x5bd1e995);
+    if (this.devRules && typeof options.bots === 'number') this.botTarget = clampBots(options.bots);
+    this.state.code = this.joinCode ?? '';
+    this.state.isPrivate = this.isPrivateRoom;
+    this.state.maxPlayers = this.maxClients;
+    this.sync();
+    this.setFixedTimestep((ctx) => this.step(ctx.dt), TICK_HZ);
+  }
+
+  protected override onGameJoin(client: RallyClient) {
+    // A bot makes room first (the room never holds more than MAX_PLAYERS).
+    this.fillBots(1);
+    this.match.addPlayer(client.sessionId, client.auth?.username ?? 'player');
+    this.fillBots();
+    this.sync();
+    console.info(
+      `[surge ${this.roomId}] + ${client.auth?.username} (${client.auth?.guest ? 'guest' : client.auth?.userId})`,
+    );
+  }
+
+  protected override onGameDrop(client: RallyClient) {
+    this.match.setConnected(client.sessionId, false);
+    this.sync();
+  }
+
+  protected override onGameReconnect(client: RallyClient) {
+    this.match.setConnected(client.sessionId, true);
+    this.sync();
+  }
+
+  protected override onGameLeave(client: RallyClient) {
+    this.match.removePlayer(client.sessionId);
+    this.lastSeq.delete(client.sessionId);
+    this.inputRate.delete(client.sessionId);
+    this.fillBots();
+    this.sync();
+    console.info(`[surge ${this.roomId}] - ${client.auth?.username}`);
+  }
+
+  protected override onGameRename(client: RallyClient) {
+    if (client.auth) this.match.setName(client.sessionId, client.auth.username);
+    this.sync();
+  }
+
+  protected override extraMetadata() {
+    return { phase: this.match.phase, bots: this.botCount };
+  }
+
+  get botCount(): number {
+    let n = 0;
+    for (const c of this.match.crowds.values()) if (c.bot) n++;
+    return n;
+  }
+
+  /**
+   * Keep the bots at their target: the dev override, else `BOT_FILL − humans` in quick-play rooms with a human in,
+   * none in private rooms. `joining` humans are about to take a seat. Beaten and watching bots leave first.
+   */
+  private fillBots(joining = 0) {
+    const crowds = [...this.match.crowds.values()];
+    const humans = crowds.filter((c) => !c.bot).length + joining;
+    const want = this.botTarget ?? (this.isPrivateRoom || humans === 0 ? 0 : Math.max(0, BOT_FILL - humans));
+    const target = Math.min(want, Math.max(0, MAX_PLAYERS - humans));
+    const bots = crowds.filter((c) => c.bot);
+    if (bots.length > target) {
+      const playing = (c: (typeof bots)[number]) => (c.status === 'race' || c.status === 'ring' ? 1 : 0);
+      bots.sort((a, b) => playing(a) - playing(b) || a.n - b.n);
+      for (const b of bots.slice(0, bots.length - target)) this.match.removePlayer(b.id);
+    }
+    const used = new Set([...this.match.crowds.values()].map((c) => c.name));
+    for (let n = bots.length; n < target; n++) {
+      const name = BOT_NAMES.find((x) => !used.has(x)) ?? `Bot ${this.botSerial + 1}`;
+      used.add(name);
+      this.match.addPlayer(`bot:${++this.botSerial}`, name, true);
+    }
+    if (bots.length !== target) void this.syncMetadata();
+  }
+
+  /** One fixed step: bots think, simulate, mirror into the schema, broadcast effects, report a finished match. */
+  step(dt: number) {
+    this.bots.think(dt);
+    const events = this.match.step(dt);
+    if (events.some((e) => e.type === 'phase' && e.phase === 'race')) this.matchStartedAt = new Date();
+    this.sync();
+    const fx = this.toFx(events);
+    if (fx.length) this.broadcast(ServerMessage.fx, { t: this.match.tick, e: fx });
+    for (const e of events) if (e.type === 'matchOver') void this.finishMatch(e.summary);
+    if (this.match.phase !== this.published) {
+      this.published = this.match.phase;
+      void this.syncMetadata();
+    }
+  }
+
+  /** Mirror the match into the synchronized state. */
+  private sync() {
+    const m = this.match;
+    const s = this.state;
+    s.phase = m.phase;
+    // Tenths are plenty for a countdown (and change at most 10 times a second on the wire).
+    s.timer = Math.round(m.timer * 10) / 10;
+    s.match = m.match;
+    s.seed = m.seed;
+    s.panels = m.track.panels;
+    let taken = '';
+    for (const by of m.taken) taken += by < 0 ? '.' : by;
+    s.taken = taken;
+    s.orbs = m.orbMask;
+    s.clock = Math.round(m.clock * TICK_HZ);
+    s.ring = Math.round(m.ringR * 20) / 20;
+    s.winner = m.winner ?? '';
+    s.tick = m.tick;
+    for (const [id, c] of m.crowds) {
+      let sp = s.players.get(id);
+      if (!sp) s.players.set(id, (sp = new SurgePlayer()));
+      sp.name = c.name;
+      sp.slot = c.slot;
+      sp.x = c.x;
+      sp.y = c.y;
+      sp.vx = c.vx;
+      sp.vy = c.vy;
+      sp.n = c.n;
+      sp.status = STATUSES.indexOf(c.status);
+      sp.entered = c.entered;
+      sp.place = c.place;
+      sp.connected = c.connected;
+      sp.bot = c.bot;
+      sp.guest = c.bot ? false : (this.authOf(id)?.guest ?? true);
+      sp.ack = this.lastSeq.get(id) ?? 0;
+    }
+    for (const id of [...s.players.keys()]) if (!m.crowds.has(id)) s.players.delete(id);
+  }
+
+  /** Effects for clients: crowds as slots. */
+  private toFx(events: MatchEvent[]): FxEvent[] {
+    const slot = (id: string | null) => (id ? (this.match.crowds.get(id)?.slot ?? -1) : -1);
+    const fx: FxEvent[] = [];
+    for (const e of events) {
+      if (e.type === 'gate') fx.push({ k: 'gate', p: slot(e.id), g: e.gate, d: e.to - e.from });
+      else if (e.type === 'saw') fx.push({ k: 'saw', p: slot(e.id), d: e.lost });
+      else if (e.type === 'arrive') fx.push({ k: 'arrive', p: slot(e.id), place: e.place, d: e.bonus });
+      else if (e.type === 'orb') fx.push({ k: 'orb', p: slot(e.id), o: e.orb, d: e.gain });
+      else if (e.type === 'out') fx.push({ k: 'out', p: slot(e.id), by: slot(e.by) });
+      else if (e.type === 'phase') fx.push({ k: 'phase', phase: e.phase });
+      else fx.push({ k: 'win', p: slot(e.summary.winner) });
+    }
+    return fx;
+  }
+
+  /**
+   * Report the match (fire and forget: the simulation never waits for Supabase) and send each human their `result`:
+   * guests at once, signed-in players when the write answered.
+   */
+  private async finishMatch(summary: MatchSummary) {
+    const { result, seats } = surgeMatchResult(
+      summary,
+      {
+        matchId: `${this.roomId}:${summary.match}`,
+        gameId: this.gameId,
+        roomId: this.roomId,
+        private: this.isPrivateRoom,
+        startedAt: this.matchStartedAt.toISOString(),
+        endedAt: new Date().toISOString(),
+      },
+      (id) => this.authOf(id),
+    );
+    for (const { sessionId, player } of seats) {
+      if (player.guest) this.sendResult(sessionId, surgeResultFor(result.matchId, player, undefined));
+    }
+    if (seats.length === 0) return;
+    const recorded = await reportMatchResult(result);
+    for (const { sessionId, player } of seats) {
+      if (!player.guest) this.sendResult(sessionId, surgeResultFor(result.matchId, player, recorded));
+    }
+  }
+
+  /** To the player's current socket; a player who left (or is inside the grace) misses it. */
+  private sendResult(sessionId: string, message: ResultMessage) {
+    this.clients.getById(sessionId)?.send(ServerMessage.result, message);
+  }
+
+  /** `DevCommand`s (dev rules only): test hooks for the e2e and manual testing. */
+  private devCommand(client: RallyClient, raw: unknown) {
+    if (!raw || typeof raw !== 'object') return;
+    const c = raw as Record<string, unknown>;
+    const num = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
+    if (c.cmd === 'bots') {
+      this.botTarget = clampBots(num(c.n, 0));
+      this.fillBots();
+    } else if (c.cmd === 'freeze') this.bots.frozen = c.on === true;
+    else if (c.cmd === 'rules') Object.assign(this.match.rules, sanitizeRules(c.rules));
+    else if (c.cmd === 'place') {
+      const p =
+        typeof c.name === 'string'
+          ? [...this.match.crowds.values()].find((x) => x.name === c.name)
+          : this.match.crowds.get(client.sessionId);
+      if (p) {
+        p.x = num(c.x, p.x);
+        p.y = num(c.y, p.y);
+        p.n = Math.max(1, Math.min(400, Math.floor(num(c.n, p.n))));
+      }
+    }
+    this.sync();
+  }
+}
+
+function clampBots(n: number): number {
+  return Math.max(0, Math.min(MAX_PLAYERS - 1, Math.floor(n)));
+}

@@ -1,0 +1,83 @@
+{
+  "id": "surge",
+  "version": "0.1.0",
+  "title": "Crowd Surge",
+  "description": "Grow your crowd on a track of gates where every gate works only once. Grab the ×3 before your friends do, dodge the saws, and bring everyone you can to the ring, where the last crowd standing wins. Big crowds are slow, so nobody is safe in front. 2–8 players.",
+  "genres": ["party", "runner"],
+  "icon": "art/icon.webp",
+  "cover": "art/cover.webp",
+  "feature": "art/feature.webp",
+  "screenshots": ["art/shot-1.webp", "art/shot-2.webp", "art/shot-3.webp"],
+  "engine": "playcanvas",
+  "entry": "index.html",
+  "orientation": "portrait",
+  "players": {
+    "min": 2,
+    "max": 8
+  },
+  "modes": ["quick", "browser", "private"],
+  "server": {
+    "room": "surge",
+    "minVersion": 6
+  },
+  "sdk": "^0.1",
+  "ageRating": "9+",
+  "leaderboards": [
+    {
+      "id": "wins",
+      "sort": "desc",
+      "mode": "total"
+    },
+    {
+      "id": "crowd",
+      "sort": "desc",
+      "maxScorePerMinute": 400
+    }
+  ],
+  "achievements": [
+    {
+      "key": "first_win",
+      "title": "Crowd Pleaser",
+      "hidden": false,
+      "description": "Win a match.",
+      "icon": "🏆"
+    },
+    {
+      "key": "hundred",
+      "title": "Cast of Hundreds",
+      "hidden": false,
+      "description": "Bring 100 runners into the ring.",
+      "icon": "💯"
+    },
+    {
+      "key": "underdog",
+      "title": "Small but Mighty",
+      "hidden": false,
+      "description": "Win after entering the ring with the smallest crowd of three or more.",
+      "icon": "🐭"
+    },
+    {
+      "key": "triple",
+      "title": "Triple Threat",
+      "hidden": false,
+      "description": "Take a ×3 gate.",
+      "icon": "✖️"
+    },
+    {
+      "key": "clean_run",
+      "title": "Nobody Left Behind",
+      "hidden": false,
+      "description": "Reach the ring without losing a runner to a saw or a red gate.",
+      "icon": "🧼"
+    },
+    {
+      "key": "wipeout",
+      "title": "Wipeout",
+      "hidden": false,
+      "description": "Finish off three crowds in one fight.",
+      "icon": "💥"
+    }
+  ],
+  "capabilities": [],
+  "minAppVersion": "0.0.0"
+}
