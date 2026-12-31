@@ -64,7 +64,7 @@ test('there is one preset per game in games/*, matching its game.json, Vite port
 
   // Every game a phone can open from the launcher has its own port.
   assert.equal(new Set(DEV_GAME_PRESETS.map((p) => p.port)).size, DEV_GAME_PRESETS.length);
-  assert.deepEqual(DEV_ROOMS, ['hello', 'sumo', 'overrun', 'gunrun', 'sushi', 'northdale', 'keep']);
+  assert.deepEqual(DEV_ROOMS, ['hello', 'sumo', 'overrun', 'gunrun', 'sushi', 'northdale', 'surge', 'outnumber', 'keep']);
   assert.equal(DEV_GAME_PRESETS[0]!.id, 'spike');
 });
 
