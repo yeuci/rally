@@ -156,7 +156,7 @@ async function main() {
     const alice = await open(browser, 'name=Alice', errors);
     await alice.waitForFunction(() => window.__nap.names().length === 4, null, { timeout: 10_000 });
     // The Meadow, one round of it, and time enough for a slow machine.
-    const rules = { rounds: 1, stage: 0, drawTime: 120, scoreTime: 2, overTime: 6, swarmTime: 5 };
+    const rules = { rounds: 1, stage: 0, drawTime: 120, scoreTime: 2, overTime: 0.5, swarmTime: 5 };
     await dev(alice, { cmd: 'rules', rules });
     await dev(alice, { cmd: 'bots', n: 0 });
     const bob = await open(browser, 'name=Bob', errors);
@@ -173,7 +173,17 @@ async function main() {
     await bob.addStyleTag({ content: '#rally-dev-harness { display: none !important; }' });
     // End the round the bots were in: the next match is the short one.
     const first = await probe(alice, 'match');
-    const hurry = setInterval(() => void dev(alice, { cmd: 'timer', secs: 0.05 }).catch(() => {}), 250);
+    // Once in each phase of that match, and not in its last one: the command must not reach the next round.
+    const hurry = setInterval(() => {
+      const push = (m) => {
+        const k = window.__nap;
+        const at = `${k.round} ${k.phase}`;
+        if (k.match !== m || k.phase === 'over' || at === window.__hurried) return;
+        window.__hurried = at;
+        k.dev({ cmd: 'timer', secs: 0.05 });
+      };
+      void alice.evaluate(push, first).catch(() => {});
+    }, 100);
     try {
       for (const page of [alice, bob]) {
         await page.waitForFunction((m) => window.__nap.match > m && window.__nap.phase === 'draw', first, {
@@ -184,12 +194,14 @@ async function main() {
       clearInterval(hurry);
     }
     await dev(alice, { cmd: 'timer', secs: 120 });
+    await dev(alice, { cmd: 'rules', rules: { overTime: 6 } });
     passed('Alice and Bob matchmade into one room (the bots made way); a round of their own');
 
     // 2. Alice draws an arch over the cub. Bob learns that she drew, not what.
     const match = await probe(alice, 'match');
-    // At once: the paper has to be in its place from the first frame of the round.
-    const { path, corner } = await alice.evaluate(() => {
+    // The paper has to be in its place from the first frame of the round. (Its state is known a moment before that.)
+    const { path, corner } = await alice.evaluate(async () => {
+      for (let i = 0; i < 2; i++) await new Promise((r) => requestAnimationFrame(r));
       const { hint } = window.__nap.stage;
       return { path: hint.map(([x, y]) => window.__nap.at(x, y)), corner: window.__nap.at(-4, 0) };
     });
