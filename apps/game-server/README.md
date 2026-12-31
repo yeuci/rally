@@ -10,6 +10,7 @@ The single Colyseus deployment (architecture §6). One Room class per game, regi
 | `gunrun`    | `rooms/GunRunRoom.ts`    | games/gunrun (rules in `@rally/game-gunrun-server`; server v4, 2–8 p)       |
 | `surge`     | `rooms/SurgeRoom.ts`     | games/surge (rules in `@rally/game-surge-server`; server v6, 2–8 p)         |
 | `outnumber` | `rooms/OutnumberRoom.ts` | games/outnumber (rules in `@rally/game-outnumber-server`; server v7, 2–8 p) |
+| `keep`      | `rooms/KeepRoom.ts`      | games/keep (rules in `@rally/game-keep-server`; server v8, 1–4 p)           |
 
 ```bash
 pnpm dev:server                          # tsx watch src/dev.ts (NODE_ENV=development), http://localhost:2567
@@ -221,6 +222,11 @@ signed-in winner, `leaderboardDeltas` `{ wins }` (a `total` board), `leaderboard
 (the most players eaten in a row without being eaten, a best board), six achievement keys. Quick-play rooms are topped
 up with bots to six players; bots never appear in a result. Its dev message (dev rules only) sets bots, rules, and a
 player's place and number.
+
+**Hold the Keep** (`SERVER_VERSION` 8 adds the room; `server.minVersion` 8) is co-op and reports like Overrun:
+`winnerUserId: null`, `leaderboardScores` `{ score }` (the party's score, a best board) for every signed-in player, and
+`leaderboardDeltas` `{ dawns }` (a `total` board) when the keep still stands at dawn; six achievement keys. Its dev
+message (dev rules only) sets rules, coins, the wave, the keep, a hero's place, and spawns or clears enemies.
 
 Tests: every room test file shares one booted server in one mocha process (`test/server.ts`). Fake timers
 (`mock.timers`) replace the global setTimeout/clearTimeout that Node's bundled undici (the SDK's `fetch` and

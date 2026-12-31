@@ -9,5 +9,6 @@
  * - 5: the `northdale` and `sushi` rooms (games/northdale and games/sushi `server.minVersion` 5).
  * - 6: the `surge` room (games/surge `server.minVersion` 6).
  * - 7: the `outnumber` room (games/outnumber `server.minVersion` 7).
+ * - 8: the `keep` room (games/keep `server.minVersion` 8).
  */
-export const SERVER_VERSION = 7;
+export const SERVER_VERSION = 8;
