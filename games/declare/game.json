@@ -1,0 +1,73 @@
+{
+  "id": "declare",
+  "version": "0.1.0",
+  "title": "Nothing to Declare",
+  "description": "Everybody packs the same things and one that is forbidden: a cactus, a crown, a garden gnome or a rubber chicken. Bury it so well that nobody sees it in the X-ray, then find it in everybody else's suitcase with a single tap. Metal hides a lot, a baguette hardly anything. Pass the phone around with up to six, or play against bots.",
+  "genres": ["party", "puzzle"],
+  "icon": "art/icon.webp",
+  "cover": "art/cover.webp",
+  "feature": "art/feature.webp",
+  "screenshots": ["art/shot-1.webp", "art/shot-2.webp", "art/shot-3.webp"],
+  "engine": "playcanvas",
+  "entry": "index.html",
+  "orientation": "portrait",
+  "players": {
+    "min": 1,
+    "max": 1
+  },
+  "modes": ["solo"],
+  "sdk": "^0.1",
+  "ageRating": "4+",
+  "leaderboards": [
+    {
+      "id": "points",
+      "sort": "desc",
+      "maxScorePerMinute": 60
+    },
+    {
+      "id": "old",
+      "sort": "desc",
+      "maxScorePerMinute": 60
+    }
+  ],
+  "achievements": [
+    {
+      "key": "first_win",
+      "title": "Bon Voyage",
+      "hidden": false,
+      "description": "Win a match of Nothing to Declare."
+    },
+    {
+      "key": "beat_five",
+      "title": "Smuggler King",
+      "hidden": false,
+      "description": "Win a match against five bots."
+    },
+    {
+      "key": "clean_sweep",
+      "title": "Nothing to Declare",
+      "hidden": false,
+      "description": "Get a bag past everybody at a table of four or more."
+    },
+    {
+      "key": "sharp_eye",
+      "title": "X-ray Eyes",
+      "hidden": false,
+      "description": "Find what is hidden in every single bag of a match with four or more."
+    },
+    {
+      "key": "full_table",
+      "title": "Group Booking",
+      "hidden": false,
+      "description": "Finish a pass-and-play match with four or more people."
+    },
+    {
+      "key": "old_win",
+      "title": "Old School",
+      "hidden": false,
+      "description": "Win a match on the Old Machine."
+    }
+  ],
+  "capabilities": [],
+  "minAppVersion": "0.0.0"
+}

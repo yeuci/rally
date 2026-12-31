@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#132238" />
+    <title>Nothing to Declare</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <canvas id="stage" aria-label="Nothing to Declare game"></canvas>
+    <div id="hud">
+      <div id="players" class="players"></div>
+      <div id="pins"></div>
+      <div id="hint" class="hint" hidden><i></i></div>
+      <div id="fade" class="fade"></div>
+      <div id="panel" class="panel" aria-live="polite" hidden>
+        <img id="panel-picture" alt="" />
+        <b id="panel-title"></b>
+        <small id="panel-text"></small>
+        <div class="timer"><i id="timer-bar"></i></div>
+      </div>
+      <div id="big" class="big-text" aria-live="polite"></div>
+      <div id="controls" class="controls" hidden>
+        <span class="tip">Drag to move, tap to turn</span>
+        <button id="zip" class="zip" type="button">Zip it up</button>
+      </div>
+      <div id="pass" class="pass" hidden>
+        <i id="pass-color"></i>
+        <div id="pass-name" class="pass-name"></div>
+        <img id="pass-picture" alt="" />
+        <div id="pass-text" class="pass-text"></div>
+        <button id="pass-ready" type="button">I'm ready</button>
+      </div>
+
+      <section id="setup" class="card setup" hidden>
+        <div class="title">Nothing to Declare</div>
+        <div class="sub">Pack it so well that nobody sees it in the X-ray.</div>
+        <div id="seats" class="seats"></div>
+        <button id="add-seat" class="ghost" type="button">+ Add a player</button>
+        <div id="modes" class="modes"></div>
+        <button id="start" class="primary" type="button">Start</button>
+      </section>
+
+      <section id="over" class="card" hidden>
+        <div id="over-title" class="title">You win!</div>
+        <div id="over-stars" class="stars-row"></div>
+        <ol id="over-places" class="places"></ol>
+        <div id="over-stats" class="stats"></div>
+        <div id="over-mode" class="newmode" hidden></div>
+        <div id="over-board" class="board">Leaderboard …</div>
+        <div id="over-unlocked" class="unlocked" hidden></div>
+        <button id="again" class="primary" type="button">Play again</button>
+        <button id="change" class="ghost" type="button">Change players</button>
+      </section>
+
+      <div id="paused" class="veil" hidden><div class="veil-title">Paused</div></div>
+      <div id="loading" class="veil solid">
+        <div class="veil-title">Nothing to Declare</div>
+        <div class="loadbar"><i id="loading-bar"></i></div>
+        <div id="loading-label" class="veil-label"></div>
+        <div id="loading-detail" class="veil-label"></div>
+      </div>
+    </div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

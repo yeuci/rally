@@ -134,8 +134,7 @@ export function shows(item: Packed, bag: readonly Packed[]): number {
 }
 
 /**
- * Bots. Packing: `tries` arrangements, the one that shows least wins, with up to `covers` things laid over the forbidden
- * one. Looking: they recognise the forbidden thing when enough of it shows (`eye`: the share at which it is an even
+ * Bots. Packing: up to `covers` things go over the forbidden one, and the safest of `tries` such bags is taken. Looking: they recognise the forbidden thing when enough of it shows (`eye`: the share at which it is an even
  * chance); otherwise they tap a heap or anything at all. They never learn where it is, only whether they saw it.
  */
 interface Skill {
@@ -144,15 +143,22 @@ interface Skill {
   eye: number;
   /** How often a guess goes for the thickest heap. */
   heaps: number;
-  /** Knows better than to hide it there. */
-  sly: boolean;
 }
 const SKILL: Readonly<Record<BotLevel, Skill>> = {
-  easy: { tries: 1, covers: 2, eye: 0.86, heaps: 0.1, sly: false },
-  normal: { tries: 3, covers: 3, eye: 0.68, heaps: 0.3, sly: false },
-  hard: { tries: 8, covers: 4, eye: 0.6, heaps: 0.35, sly: true },
+  easy: { tries: 1, covers: 2, eye: 0.86, heaps: 0.1 },
+  normal: { tries: 3, covers: 3, eye: 0.68, heaps: 0.25 },
+  hard: { tries: 7, covers: 4, eye: 0.52, heaps: 0.35 },
 };
+/** Where on a packed thing somebody would tap: rather in the middle than at the rim. */
+function pointsOn(item: Packed): [number, number][] {
+  const c = Math.cos(item.angle) * 0.7;
+  const s = Math.sin(item.angle) * 0.7;
+  return samples(thingDef(item.name)).map(([x, y]) => [item.x + x * c - y * s, item.y + x * s + y * c]);
+}
+
 const THINK = [1.6, 4.2] as const;
+/** How much faster time goes while a bot looks: the people have had their turn by then. */
+const HURRY = 2;
 
 export class DeclareSim {
   readonly players: Player[];
@@ -293,7 +299,9 @@ export class DeclareSim {
     this.tick++;
     // The phone travels at its own pace.
     if (this.phase === 'pass') return;
-    this.timeLeft = Math.max(0, this.timeLeft - TICK);
+    const bots = this.phase === 'spot' && this.currentPlayer.kind === 'bot';
+    const passes = bots ? TICK * HURRY : TICK;
+    this.timeLeft = Math.max(0, this.timeLeft - passes);
     const up = this.timeLeft <= 1e-9;
     switch (this.phase) {
       case 'pack':
@@ -303,7 +311,7 @@ export class DeclareSim {
         if (up) this.nextLooker();
         break;
       case 'spot':
-        this.currentPlayer.looked += TICK;
+        this.currentPlayer.looked += passes;
         if (this.aim && this.timeLeft <= this.thinkUntil) this.tapped(this.aim.x, this.aim.y);
         else if (up) this.tapped(null, null);
         break;
@@ -356,7 +364,10 @@ export class DeclareSim {
     this.owner = next;
     this.taps = [];
     const n = this.players.length;
-    this.lookers = Array.from({ length: n - 1 }, (_, i) => (next + 1 + i) % n);
+    // People first: they need not wait for the bots.
+    const rivals = Array.from({ length: n - 1 }, (_, i) => (next + 1 + i) % n);
+    const person = (i: number) => this.players[i]!.kind === 'human';
+    this.lookers = [...rivals.filter(person), ...rivals.filter((i) => !person(i))];
     this.phase = 'roll';
     this.timeLeft = TIMES.roll;
     this.events.push({ type: 'roll', owner: next });
@@ -424,14 +435,28 @@ export class DeclareSim {
         const near = { x: target.x + this.spread(0.45), y: target.y + this.spread(0.45), angle: cover.angle };
         Object.assign(cover, inside(thingDef(cover.name), near));
       }
-      // Under the biggest heap is the first place anybody looks.
-      const seen = shows(target, all);
-      if (seen < least && !(skill.sly && this.found(this.heap(all), target))) {
-        least = seen;
+      const risk = this.risk(target, all);
+      if (risk < least) {
+        least = risk;
         best = all;
       }
     }
     return best;
+  }
+
+  /** How likely a bag is found out: seen by a fair eye, or else hit by a guess, which a big heap on it invites. */
+  private risk(target: Packed, bag: readonly Packed[]): number {
+    const seen = 1 / (1 + Math.exp((0.65 - shows(target, bag)) * 11));
+    let guesses = 0;
+    let hits = 0;
+    for (const item of bag) {
+      if (item === target) continue;
+      for (const [x, y] of pointsOn(item)) {
+        guesses++;
+        if (distanceTo(thingDef(target.name), target, x, y) <= REACH) hits++;
+      }
+    }
+    return seen + (1 - seen) * (hits / guesses);
   }
 
   /** Where a bot taps the bag in the scanner. */
@@ -441,33 +466,31 @@ export class DeclareSim {
     // Harder without colours.
     const eye = skill.eye + (this.rules.colour ? 0 : 0.08);
     const chance = 1 / (1 + Math.exp((eye - shows(target, bag)) * 11));
-    if (this.random() < chance) return { x: target.x, y: target.y };
+    if (this.random() < chance) return this.somewhereOn(target);
     const others = bag.filter((p) => !p.forbidden);
-    if (this.random() < skill.heaps) {
-      const { x, y } = this.heap(others, bag);
-      return { x, y };
-    }
-    const { x, y } = others[Math.floor(this.random() * others.length)]!;
+    if (this.random() < skill.heaps) return this.somewhereOn(this.heap(others, bag));
+    return this.somewhereOn(others[Math.floor(this.random() * others.length)]!);
+  }
+
+  /** Nobody taps the exact middle. */
+  private somewhereOn(item: Packed): { x: number; y: number } {
+    const points = pointsOn(item);
+    const [x, y] = points[Math.floor(this.random() * points.length)]!;
     return { x, y };
   }
 
   /** The ordinary thing with the most lying over it: where a beginner would have hidden something. */
-  private heap(things: readonly Packed[], bag = things): Packed {
+  private heap(things: readonly Packed[], bag: readonly Packed[]): Packed {
     let least = Infinity;
     let heap = things[0]!;
     for (const item of things) {
-      const seen = item.forbidden ? Infinity : shows(item, bag);
+      const seen = shows(item, bag);
       if (seen < least) {
         least = seen;
         heap = item;
       }
     }
     return heap;
-  }
-
-  /** Whether a tap in the middle of `at` finds `target`. */
-  private found(at: { x: number; y: number }, target: Packed): boolean {
-    return distanceTo(thingDef(target.name), target, at.x, at.y) <= REACH;
   }
 
   // --- small things ---
