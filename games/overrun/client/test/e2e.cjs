@@ -327,9 +327,10 @@ async function main() {
       );
       return (await kitIds()).find((id) => !before.includes(id));
     };
-    const first = await dropKit(0, -1.5);
+    // Not where the zombie died (0, -1.5): a kill drops a kit of its own now and then, and she would take both.
+    const first = await dropKit(-3, 1);
     await bob.waitForTimeout(300);
-    await dev(alice, { cmd: 'place', x: 0, y: -1.5 });
+    await dev(alice, { cmd: 'place', x: -3, y: 1 });
     await bob.waitForFunction((id) => !window.__overrun.pickups().some((p) => p.id === id), first, { timeout: 5_000 });
     assert.equal(await alice.evaluate(() => window.__overrun.player('guest-Alice').hp), 80, 'med kit: +30 HP');
     await bob.waitForTimeout(300);

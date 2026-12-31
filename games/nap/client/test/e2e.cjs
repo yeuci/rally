@@ -173,14 +173,15 @@ async function main() {
     await bob.addStyleTag({ content: '#rally-dev-harness { display: none !important; }' });
     // End the round the bots were in: the next match is the short one.
     const first = await probe(alice, 'match');
-    // Once in each phase of that match, and not in its last one: the command must not reach the next round.
+    // Once in each phase of that match, and not in its last one. It names the match: on a slow machine the last one
+    // arrives when the next round has begun, and must not end that.
     const hurry = setInterval(() => {
       const push = (m) => {
         const k = window.__nap;
         const at = `${k.round} ${k.phase}`;
         if (k.match !== m || k.phase === 'over' || at === window.__hurried) return;
         window.__hurried = at;
-        k.dev({ cmd: 'timer', secs: 0.05 });
+        k.dev({ cmd: 'timer', secs: 0.05, match: m });
       };
       void alice.evaluate(push, first).catch(() => {});
     }, 100);
