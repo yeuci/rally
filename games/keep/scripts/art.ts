@@ -129,7 +129,7 @@ const SHOTS: Shot[] = [
     height: 1024,
     async stage(page) {
       await play(page, 1, `${up} && m.wave === 5 && [...m.enemies.values()].some((e) => e.kind === 4 && e.y < 11)`, {
-        cam: { pos: [1.5, 3.9, -1.6], at: [-0.1, 1.55, -8], fov: 44 },
+        cam: { pos: [1.5, 3.9, -1.6], at: [0.15, 1.75, -8], fov: 33 },
         me: { x: 1.75, y: 4.2, dir: 2.5 },
         dusk: true,
       });
