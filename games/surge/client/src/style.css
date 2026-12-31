@@ -1,0 +1,429 @@
+:root {
+  --bg: #16324a;
+  --fg: #f4f1ea;
+  --muted: #a3a8b8;
+  --card: rgba(18, 34, 58, 0.62);
+  --line: rgba(255, 255, 255, 0.1);
+  --gold: #ffd166;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--bg);
+}
+body {
+  color: var(--fg);
+  font-family:
+    ui-rounded,
+    'SF Pro Rounded',
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+[hidden] {
+  display: none !important;
+}
+
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.topbar {
+  position: absolute;
+  top: calc(var(--safe-top) + 8px);
+  /* In the shell its game-menu button sits top-left (--rally-menu-inset, from the launch context): keep clear. */
+  left: max(calc(var(--safe-left) + 8px), var(--rally-menu-inset, 0px));
+  right: calc(var(--safe-right) + 8px);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.exit {
+  pointer-events: auto;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--fg);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.scores {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+}
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px 4px 5px;
+  border-radius: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: opacity 200ms;
+}
+.chip i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  flex: none;
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25);
+}
+.chip .name {
+  max-width: 4.6em;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chip .tag {
+  flex: none;
+  margin-left: -2px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.chip .pips {
+  letter-spacing: 1px;
+  color: var(--gold);
+  font-size: 11px;
+}
+.chip.me {
+  border-color: rgba(255, 255, 255, 0.55);
+}
+.chip.out {
+  opacity: 0.45;
+}
+.banner {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 30%;
+  transform: translateY(-50%);
+  text-align: center;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.55);
+}
+/* A long list: from under the menu button down, whatever the height of the phone. */
+.banner.results {
+  top: max(calc(var(--safe-top) + 58px), 12%);
+  transform: none;
+}
+.banner-title {
+  font-size: min(12vw, 60px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+.banner-title.big {
+  font-size: min(26vw, 140px);
+}
+.banner-title.pop {
+  animation: pop 380ms cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+@keyframes pop {
+  from {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.banner-sub {
+  margin-top: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--fg);
+  opacity: 0.85;
+}
+.banner-sub .result {
+  display: inline-block;
+  max-width: min(92vw, 560px);
+  margin: 2px 0 8px;
+  padding: 6px 14px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  font-size: 15px;
+  line-height: 1.35;
+  opacity: 1;
+}
+.banner-sub .result[data-kind='recorded'] {
+  color: var(--gold);
+}
+.banner-sub .result[data-kind='guest'],
+.banner-sub .result[data-kind='pending'],
+.banner-sub .result[data-kind='unavailable'] {
+  color: var(--muted);
+}
+.banner-sub .code {
+  display: inline-block;
+  margin: 8px 0 2px;
+  padding: 6px 14px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  font-size: 26px;
+  letter-spacing: 0.2em;
+  font-variant-numeric: tabular-nums;
+  color: var(--gold);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+#labels {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  overflow: hidden;
+}
+.hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--safe-bottom) + 14px);
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: #17324c;
+  transition: opacity 600ms;
+}
+.hint.gone {
+  opacity: 0;
+}
+
+.stick {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 112px;
+  height: 112px;
+  margin: -56px 0 0 -56px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.06);
+  pointer-events: none;
+  z-index: 6;
+}
+.stick i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.veil {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background: rgba(18, 34, 58, 0.6);
+  pointer-events: auto;
+}
+.veil.solid {
+  background: var(--bg);
+}
+.veil-title {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.bar {
+  width: 120px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.bar > i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--fg);
+  transition: width 160ms;
+}
+/* The boot veil (standalone / dev; the host shows its own screen): the same words as the host, and bytes or a %. */
+#loading .bar {
+  width: min(240px, 64vw);
+}
+.veil-status {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  width: min(240px, 64vw);
+  margin-top: -8px;
+  font-size: 13px;
+  line-height: 17px;
+  color: rgba(255, 255, 255, 0.78);
+}
+.veil-status #loading-detail {
+  color: rgba(255, 255, 255, 0.45);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Name and size over each crowd. */
+.label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+  color: #17324c;
+  text-shadow:
+    0 0 3px #fff,
+    0 0 3px #fff;
+  will-change: transform;
+}
+.label b {
+  display: block;
+  width: fit-content;
+  margin: 1px auto 0;
+  padding: 1px 9px;
+  border-radius: 12px;
+  font-size: 17px;
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+.label.me b {
+  font-size: 23px;
+  box-shadow: 0 0 0 2.5px #fff;
+}
+.labels-off .label span {
+  display: none;
+}
+
+.pops {
+  position: absolute;
+  inset: 0;
+}
+.pops .pop {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-size: 30px;
+  font-weight: 900;
+  color: #fff;
+  -webkit-text-stroke: 5px var(--c, #2e9bff);
+  paint-order: stroke fill;
+  animation: rise 900ms ease-out forwards;
+}
+.pops .pop.big {
+  font-size: 44px;
+}
+@keyframes rise {
+  0% {
+    translate: -50% 0;
+    scale: 0.4;
+    opacity: 0;
+  }
+  20% {
+    translate: -50% -14px;
+    scale: 1.15;
+    opacity: 1;
+  }
+  100% {
+    translate: -50% -74px;
+    scale: 1;
+    opacity: 0;
+  }
+}
+
+.start {
+  pointer-events: auto;
+  margin-top: 16px;
+  padding: 14px 30px;
+  border: 0;
+  border-radius: 18px;
+  font: inherit;
+  font-size: 20px;
+  font-weight: 900;
+  color: #fff;
+  background: #22b573;
+  box-shadow: 0 5px 0 #178352;
+}
+.start:disabled {
+  background: rgba(18, 34, 58, 0.5);
+  box-shadow: none;
+}
+.places {
+  width: min(300px, 80vw);
+  margin: 4px auto 8px;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+}
+.places li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 6px 12px;
+  border-radius: 11px;
+  background: var(--card);
+  text-shadow: none;
+}
+.places li.me {
+  box-shadow: inset 0 0 0 2px #fff;
+}
+.places i {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+}
+.places span {
+  margin-left: auto;
+  color: rgba(255, 255, 255, 0.75);
+}
