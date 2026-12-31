@@ -17,8 +17,8 @@ seconds the small eat the big. Portrait, PlayCanvas, server-authoritative (apps/
 - **Strays:** creatures nobody plays. White ones with ears are easy food and run away, violet ones wander, dark ones
   with eyebrows guard the middle and come for anyone lower. The flip does not change them.
 - **Winning:** first to 100, or the highest number after 2:30.
-- **Rooms:** quick play fills up with bots to six players, and one leaves for every person who joins. A private room
-  has no bots and waits for **Start the match**. Whoever joins during a match plays in the next.
+- **Rooms:** quick play fills up with bots to six players, and one makes room for every person who joins, during
+  a match once it is over. A private room has no bots and waits for **Start the match**. Whoever joins during a match plays in the next.
 
 In simulated bot matches (24 per size) every match ended by reaching 100, after 47–128 s, 80 s on average. With four or
 more players the leader at 35 s went on to win 6–10 of the 24; before the flip was added it was 17–18.

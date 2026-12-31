@@ -28,6 +28,10 @@ export interface Net {
   dash(): void;
   /** Send a zero stick right away (pause, hidden page, blur, exit). Returns it when one was sent. */
   releaseStick(now: number): Command | null;
+  /** The last dash the server saw from this seat (once, from the first state). */
+  dashFrom(d: number): void;
+  /** Reconnected: the server let go of our stick meanwhile, so the next offer counts as new. */
+  resync(): void;
   onFx(fn: (batch: FxBatch) => void): void;
   /** This player's `result` after each match (malformed messages are dropped). */
   onResult(fn: (result: ResultMessage) => void): void;
@@ -99,6 +103,12 @@ export async function connect(
     },
     releaseStick(now) {
       return leaving ? null : sticks.release(now);
+    },
+    dashFrom(d) {
+      sticks.dashFrom(d);
+    },
+    resync() {
+      sticks.resync();
     },
     onFx(fn) {
       fxHandlers.push(fn);

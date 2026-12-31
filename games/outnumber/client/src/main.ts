@@ -104,6 +104,7 @@ app.on('frameend', () => metrics.tick());
 
 // --- netcode state -------------------------------------------------------------------------------------
 let net: Net | null = null;
+let dashKnown = false;
 /** Matchmaking + socket join in flight (exit must wait for it, then leave, or the seat is held as a ghost). */
 let joining: Promise<Net> | null = null;
 let local: LocalMatch | null = null;
@@ -336,6 +337,10 @@ function onPatch(t: number) {
   strayBuffer.push(serverMs, strays);
   reportPlayers(st);
   const mine = st.players.get(me);
+  if (mine && !dashKnown) {
+    dashKnown = true;
+    net.dashFrom(mine.d);
+  }
   predictor.rttMs = net.rttMs ?? 0;
   if (mine?.status === UP && shouldPredict(st.phase)) {
     predictor.rebase(
@@ -630,6 +635,7 @@ async function boot() {
     if (!rally.isHosted) hud.setMessage('Connection lost', 'Reconnecting…');
   });
   net.room.onReconnect(() => {
+    net?.resync();
     netStatus.set('connected');
     if (!rally.isHosted) hud.setMessage(null);
     reportReconnection();

@@ -177,6 +177,8 @@ export class OutnumberRoom extends RallyRoom<OutnumberState> {
   }
 
   protected override onGameReconnect(client: RallyClient) {
+    // A reloaded page keeps its seat but counts its inputs from 1 again.
+    this.lastSeq.delete(client.sessionId);
     this.match.setConnected(client.sessionId, true);
     this.sync();
   }
@@ -207,17 +209,23 @@ export class OutnumberRoom extends RallyRoom<OutnumberState> {
 
   /**
    * Keep the bots at their target: the dev override, else `BOT_FILL − humans` in quick-play rooms with a human in,
-   * none in private rooms. `joining` humans are about to take a seat. The bots with the lowest numbers leave first.
+   * none in private rooms. `joining` humans are about to take a seat. During a match only bots
+   * whose seat is needed leave, the lowest numbers first; `ending`: it is over, trim to the target.
    */
-  private fillBots(joining = 0) {
-    const players = [...this.match.players.values()];
+  private fillBots(joining = 0, ending = false) {
+    const m = this.match;
+    const players = [...m.players.values()];
     const humans = players.filter((c) => !c.bot).length + joining;
     const want = this.botTarget ?? (this.isPrivateRoom || humans === 0 ? 0 : Math.max(0, BOT_FILL - humans));
-    const target = Math.min(want, Math.max(0, MAX_PLAYERS - humans));
+    const seats = Math.max(0, MAX_PLAYERS - humans);
+    const target = Math.min(want, seats);
     const bots = players.filter((c) => c.bot);
-    if (bots.length > target) {
+    // Joiners only watch a running match: bots taken out of it would hand it to whoever is left. They go when it ends.
+    const running = m.phase !== 'waiting' && m.phase !== 'countdown' && humans > 0 && this.botTarget === null;
+    const most = running && !ending ? seats : target;
+    if (bots.length > most) {
       bots.sort((a, b) => a.n - b.n);
-      for (const b of bots.slice(0, bots.length - target)) this.match.removePlayer(b.id);
+      for (const b of bots.slice(0, bots.length - most)) this.match.removePlayer(b.id);
     }
     const used = new Set([...this.match.players.values()].map((c) => c.name));
     for (let n = bots.length; n < target; n++) {
@@ -225,11 +233,13 @@ export class OutnumberRoom extends RallyRoom<OutnumberState> {
       used.add(name);
       this.match.addPlayer(`bot:${++this.botSerial}`, name, true);
     }
-    if (bots.length !== target) void this.syncMetadata();
+    if (bots.length > most || bots.length < target) void this.syncMetadata();
   }
 
   /** One fixed step: bots think, simulate, mirror into the schema, broadcast effects, report a finished match. */
   step(dt: number) {
+    // The next match begins within this step: now the bots that people have replaced can go.
+    if (this.match.phase === 'over' && this.match.timer <= dt) this.fillBots(0, true);
     this.bots.think(dt);
     const events = this.match.step(dt);
     if (events.some((e) => e.type === 'phase' && e.phase === 'play')) this.matchStartedAt = new Date();

@@ -81,6 +81,8 @@ export function createHud(onStart: () => void): Hud {
           return `<div class="${cls}" data-name="${esc(p.name)}"><i style="background:${PALETTE[p.slot % PALETTE.length]}"></i><span class="name">${id === me ? 'You' : esc(p.name)}</span>${n === '' ? '' : `<b>${n}</b>`}</div>`;
         })
         .join('');
+      // The places say it all, and need the room on a small screen.
+      scores.hidden = state.phase === 'over';
       if (html !== lastScores) scores.innerHTML = lastScores = html;
 
       const playing = state.phase === 'play';

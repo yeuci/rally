@@ -246,7 +246,10 @@ export class OutnumberMatch {
           break;
         }
         this.timer -= dt;
-        if (this.timer <= 1e-9) this.setPhase('play', this.rules.matchTime, events);
+        if (this.timer > 1e-9) break;
+        // A dash asked for while waiting is not kept for the start.
+        for (const p of this.players.values()) p.d = p.input.d;
+        this.setPhase('play', this.rules.matchTime, events);
         break;
       case 'play': {
         this.timer = Math.max(0, this.timer - dt);

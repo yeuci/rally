@@ -43,6 +43,17 @@ export class StickSender {
     return this.emit({ x: 0, y: 0 }, now);
   }
 
+  /** The server forgot our stick (a reconnect): a finger held still has to be sent again. */
+  resync(): void {
+    this.last = { ...this.last, x: 0, y: 0 };
+  }
+
+  /** Count dashes on from `d`, the last one the server saw: a reloaded page starting at 0 would ask for one. */
+  dashFrom(d: number): void {
+    this.dashes = d;
+    this.last = { ...this.last, d };
+  }
+
   private emit(stick: Vec2, now: number): Command {
     this.seq++;
     this.last = { x: stick.x, y: stick.y, d: this.dashes };

@@ -48,3 +48,21 @@ test('a dash asked for inside the rate window goes out with the next message, an
   assert.deepEqual(s.release(70), { x: 0, y: 0, d: 1 });
   assert.equal(sent.length, 3);
 });
+
+test('after a reconnect a finger held still is sent again, without a dash', () => {
+  const { sent, s } = sender();
+  s.dash();
+  s.offer({ x: 1, y: 0 }, 0);
+  assert.equal(s.offer({ x: 1, y: 0 }, 1000), null);
+  s.resync();
+  assert.deepEqual(s.offer({ x: 1, y: 0 }, 1001), { x: 1, y: 0, d: 1 });
+  assert.equal(sent.length, 2);
+});
+
+test('a reloaded page counts dashes on from what the server saw', () => {
+  const { s } = sender();
+  s.dashFrom(7);
+  assert.equal(s.offer({ x: 0, y: 0 }, 0), null, 'nothing to send');
+  s.dash();
+  assert.equal(s.offer({ x: 0, y: 0 }, 1000)!.d, 8);
+});

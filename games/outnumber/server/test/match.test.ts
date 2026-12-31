@@ -234,6 +234,23 @@ test('everyone else leaving ends the match without achievements; a late joiner w
   assert.equal(m.players.size, MAX_PLAYERS);
 });
 
+test('a dash asked for during the countdown does not go off at the start', () => {
+  const m = new OutnumberMatch({ seed: 1, rules: { countdownTime: 0.5, strays: false } });
+  m.addPlayer('a', 'a');
+  m.addPlayer('b', 'b');
+  const until = (phase: string) => {
+    while (m.phase !== phase) m.step(DT);
+  };
+  until('countdown');
+  m.setInput('a', { x: 0, y: 0, d: 1 });
+  until('play');
+  m.step(DT);
+  assert.deepEqual([m.players.get('a')!.dash, m.players.get('a')!.cd], [0, 0]);
+  m.setInput('a', { x: 0, y: 0, d: 2 });
+  m.step(DT);
+  assert.ok(m.players.get('a')!.dash > 0, 'the next one does');
+});
+
 test('private rooms wait for Start, and need two', () => {
   const m = new OutnumberMatch({ rules: { autoStart: false } });
   m.addPlayer('a', 'A');
