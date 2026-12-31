@@ -12,7 +12,7 @@ import {
   type Vec3,
 } from 'playcanvas';
 
-/** Dust, sparks and confetti: one mesh of soft or square flecks facing the camera, one draw. */
+/** Dust, sparks and confetti: one mesh of soft or square flecks facing the camera, one draw. Colours are linear light. */
 
 const MAX = 220;
 

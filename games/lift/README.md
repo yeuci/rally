@@ -25,21 +25,20 @@ apply `docs/dev/lift-dev-rows.sql` in Supabase Studio with the IP of that PC (ow
 
 ## Layout
 
-| File                       | What                                                                                           |
-| -------------------------- | ---------------------------------------------------------------------------------------------- |
-| `game.json`                | Manifest: solo mode, portrait, boards `carried` and `blind` (kg in one match), 6 achievements. |
-| `client/src/sim.ts`        | The rules and the bots; engine-free and deterministic. `test/sim.test.ts`.                     |
-| `client/src/pile.ts`       | How the people inside lie on each other. Looks only, the rules never read it.                  |
-| `client/src/progress.ts`   | Modes, stars, what unlocks what, the save slot.                                                |
-| `client/src/scene.ts`      | What the match looks like: the car, the cable, the needle, the queue, leavers, camera.         |
-| `client/src/actors.ts`     | The cast: one material per character, a player's colour as a uniform.                          |
-| `client/src/room.ts`       | The lobby with its baked light and reflections.                                                |
-| `client/src/fx.ts`         | Dust, sparks and confetti in one draw; the soft shadow under people's feet.                    |
-| `client/src/models.ts`     | Loads `client/src/models/` (written by `scripts/models.ts`, not edited by hand).               |
-| `client/src/main.ts`       | Seats, turns, HUD, results, sound, settings, Rally integration.                                |
-| `client/src/lowfx.ts`      | Dev-only `?lowfx=1` for the e2e: CI renders WebGL in software.                                 |
-| `scripts/sculpt/people.py` | The sculptures: ninja, kid, chef, knight, bear and the bellhop.                                |
-| `scripts/sculpt/room.py`   | The lobby, its light and its reflections.                                                      |
+| File                         | What                                                                                           |
+| ---------------------------- | ---------------------------------------------------------------------------------------------- |
+| `game.json`                  | Manifest: solo mode, portrait, boards `carried` and `blind` (kg in one match), 6 achievements. |
+| `client/src/sim.ts`          | The rules and the bots; engine-free and deterministic. `test/sim.test.ts`.                     |
+| `client/src/pile.ts`         | How the people inside lie on each other. Looks only, the rules never read it.                  |
+| `client/src/progress.ts`     | Modes, stars, what unlocks what, the save slot.                                                |
+| `client/src/scene.ts`        | What the match looks like: the car, the cable, the needle, the queue, leavers, camera.         |
+| `client/src/actors.ts`       | The cast: one material per character, a player's colour as a uniform.                          |
+| `client/src/room.ts`         | The lobby with its baked light and reflections.                                                |
+| `packages/game-kit/src/clay` | Shared with the other sculpted games: the cast, baked rooms, dust and confetti, soft shadows.  |
+| `client/src/models.ts`       | Loads `client/src/models/` (written by `scripts/models.ts`, not edited by hand).               |
+| `client/src/main.ts`         | Seats, turns, HUD, results, sound, settings, Rally integration.                                |
+| `scripts/sculpt/people.py`   | The sculptures: ninja, kid, chef, knight, bear and the bellhop.                                |
+| `scripts/sculpt/room.py`     | The lobby, its light and its reflections.                                                      |
 
 ## Rules
 

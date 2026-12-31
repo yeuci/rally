@@ -1,14 +1,11 @@
+import { bakedMaterial, makeSurroundings } from '@rally/game-kit';
 import {
   type Application,
   BoundingBox,
-  CUBEPROJ_BOX,
-  CULLFACE_NONE,
-  Color,
   type Entity,
-  EnvLighting,
   MASK_AFFECT_LIGHTMAPPED,
   type RenderComponent,
-  StandardMaterial,
+  type StandardMaterial,
   type Texture,
   Vec3,
 } from 'playcanvas';
@@ -43,62 +40,17 @@ export interface Room {
   setLamps(level: number): void;
 }
 
-/** The engine takes sRGB colours for a material and makes them linear. */
-const fromLinear = (r: number, g: number, b: number) => new Color(r ** (1 / 2.2), g ** (1 / 2.2), b ** (1 / 2.2));
-
 export function makeRoom(app: Application, models: Models, parent: Entity): Room {
-  const device = app.graphicsDevice;
-  const lighting = () => EnvLighting.generateLightingSource(models.reflections, { size: 256 });
-  const source = lighting();
-  const env = EnvLighting.generateAtlas(source, { size: 512 });
-  source.destroy();
-  // Rendered on the GPU, so a lost context (iOS, in the background) loses it.
-  device.on('devicerestored', () => {
-    const again = lighting();
-    EnvLighting.generateAtlas(again, { target: env, size: 512 });
-    again.destroy();
-  });
-
-  const light = models.pictures.get('light')!;
-  const makeMaterial = (name: string): StandardMaterial => {
-    const d = ROOM_MATERIALS[name];
-    if (!d) throw new Error(`the room has no material ${name}`);
-    const m = new StandardMaterial();
-    m.name = name;
-    m.useMetalness = true;
-    m.metalness = d.metal;
-    m.gloss = 1 - d.rough;
-    m.envAtlas = env;
-    m.useSkybox = false;
-    m.cubeMapProjection = CUBEPROJ_BOX;
-    m.cubeMapProjectionBox = REFLECTION_BOX;
-    // The light map holds light / LIGHT_SCALE. Metal takes its light from the reflections instead.
-    const k = d.metal ? 1 : LIGHT_SCALE;
-    if (d.picture) {
-      m.diffuseMap = models.pictures.get(name)!;
-      m.diffuse = fromLinear(k, k, k);
-    } else {
-      m.diffuse = fromLinear(d.color[0] * k, d.color[1] * k, d.color[2] * k);
-    }
-    if (d.bumps) {
-      m.normalMap = models.pictures.get(`${name}-normal`)!;
-      m.bumpiness = 0.8;
-    }
-    if (d.glow) {
-      m.emissive = fromLinear(...d.color);
-      m.emissiveIntensity = 3;
-    } else {
-      m.lightMap = light;
-      m.lightMapUv = 1;
-      m.lightMapChannel = 'rgb';
-    }
-    if (name === ('leaf' satisfies RoomMaterialName)) {
-      m.cull = CULLFACE_NONE;
-      m.twoSidedLighting = true;
-    }
-    m.update();
-    return m;
-  };
+  const env = makeSurroundings(app, models.reflections);
+  const makeMaterial = (name: string) =>
+    bakedMaterial(name, {
+      materials: ROOM_MATERIALS,
+      lightScale: LIGHT_SCALE,
+      pictures: models.pictures,
+      env,
+      box: REFLECTION_BOX,
+      twoSided: ['leaf' satisfies RoomMaterialName],
+    });
   const materials = new Map<string, StandardMaterial>();
   const lamps = makeMaterial('glow');
 
