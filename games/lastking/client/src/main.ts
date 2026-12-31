@@ -19,7 +19,8 @@ import {
 } from '@rally/game-kit';
 import { rally, type PlayerSettings } from '@rally/sdk';
 import { applyLowFx } from './lowfx.ts';
-import { SEAT_COLORS, createKingScene } from './scene.ts';
+import { loadKingModels } from './models.ts';
+import { SEAT_COLORS, createKingScene, type KingScene } from './scene.ts';
 import { KingSim, type BotLevel, type Seat, type SimEvent } from './sim.ts';
 
 const BOARD = 'gold';
@@ -100,8 +101,9 @@ const loader = createBootProgress({
   host: rally,
   veil: { root: ui.loading, bar: ui.loadingBar, label: ui.loadingLabel, detail: ui.loadingDetail },
   stages: [
-    { id: 'start', label: 'Starting the game', weight: 2 },
-    { id: 'castle', label: 'Building the castle', weight: 3 },
+    { id: 'start', label: 'Starting the game', weight: 1 },
+    { id: 'models', label: 'Waking the kings', weight: 3 },
+    { id: 'castle', label: 'Building the castle', weight: 1 },
   ],
 });
 const bootStart = performance.now();
@@ -116,8 +118,8 @@ const { app, setMaxPixelRatio } = createApp({
 });
 if (LOWFX) applyLowFx(app);
 else if (!bootGraphics.clusteredLighting) app.scene.clusteredLightingEnabled = false;
-loader.stage('castle');
-const scene = createKingScene(app, LOWFX ? { shadows: false, effects: false } : {});
+/** Made in boot(), once the models are in. */
+let scene: KingScene;
 
 // --- services --------------------------------------------------------------------------------------
 const save = createSave<Progress>(
@@ -181,7 +183,7 @@ const lifecycle = createLifecycle(rally, app, {
     await save.flush();
   },
   onLowMemory: () => {
-    scene.trim();
+    scene?.trim();
     audio.close();
   },
   // One phone: the turn timer stops while the host's game menu is open.
@@ -206,13 +208,15 @@ const MENU = {
   ],
 };
 let confirmPull = true;
+let quality: { shadows: boolean; effects: boolean } | null = null;
 function applySettings(s: PlayerSettings) {
   audio.volume = effectsVolume(s);
   confirmPull = s.game.confirmPull !== false;
   if (LOWFX) return;
   const g = graphicsPreset(s.graphics);
   setMaxPixelRatio(g.maxPixelRatio);
-  scene.setQuality({ shadows: g.shadows, effects: g.effects });
+  quality = { shadows: g.shadows, effects: g.effects };
+  scene?.setQuality(quality);
   if (rally.isHosted) rememberGraphics(s.graphics);
 }
 const settings = bindSettings(rally, applySettings);
@@ -497,11 +501,11 @@ window.addEventListener('keydown', (e) => {
   e.preventDefault();
 });
 
-app.on('update', (dt: number) => {
+function update(dt: number) {
   if (playing && !hold && !lifecycle.isPaused && !lifecycle.isExiting) for (const e of sim.advance(dt)) onEvent(e);
   scene.sync(sim, dt);
   renderHud();
-});
+}
 
 // --- telemetry -------------------------------------------------------------------------------------
 function collect() {
@@ -519,7 +523,7 @@ function collect() {
     best: save.data.best,
     played: save.data.played,
     paused: lifecycle.isPaused,
-    entities: scene.entityCount,
+    entities: scene?.entityCount ?? 0,
     dpr: round(gd.maxPixelRatio, 2),
     width: gd.width,
     height: gd.height,
@@ -532,7 +536,13 @@ const telemetryTimer = setInterval(() => rally.telemetry.report('lastking', coll
 // --- boot ------------------------------------------------------------------------------------------
 async function boot() {
   const saved = save.load().catch(() => save.data);
+  loader.stage('models');
+  const models = await loadKingModels(app, (f, bytes) => loader.progress(f, bytes));
+  loader.stage('castle');
+  scene = createKingScene(app, models, LOWFX ? { shadows: false, effects: false } : {});
+  if (quality) scene.setQuality(quality);
   scene.rebuild(sim);
+  app.on('update', update);
   app.start();
   showSetup();
   await new Promise<void>((resolve) => {

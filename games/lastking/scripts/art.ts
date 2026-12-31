@@ -113,7 +113,7 @@ const SHOTS: Shot[] = [
         7,
         `s.board.gateLoad(1).lava > 18 && s.strain(1) > 0.6 && s.players[1].alive`,
       );
-      await view(page, { zoom: 4.3, dx: 0, dy: -23.5 });
+      await view(page, { zoom: 5.4, dx: 0, dy: -21.6 });
     },
   },
   {

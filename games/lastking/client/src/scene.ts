@@ -17,7 +17,10 @@ import {
   VertexBuffer,
   VertexFormat,
 } from 'playcanvas';
-import { Geo, hex, shade } from './geo.ts';
+import { MeshMerger, readMeshData } from '@rally/game-kit';
+import { Geo, hex, shade, type RGB } from './geo.ts';
+import { createKings, type King } from './kings.ts';
+import type { Models } from './models.ts';
 import { GATE_Y, GOLD, GRID_H, type KingSim, LAVA, PITCH, type Pin, ROW_H, STONE, WATER } from './sim.ts';
 
 /** One colour per seat. */
@@ -26,6 +29,10 @@ export const SEAT_COLORS = ['#ff6b5b', '#4aa3ff', '#ffc23d', '#3fd08f', '#a07cf0
 /** World size of a grid cell. */
 const CELL = 0.1;
 const FOV = 24;
+/** World units per unit of the torch model. */
+const TORCH = 0.3;
+/** The light round a torch. */
+const LIGHT: RGB = [150, 74, 26];
 /** Half the contraption's depth. */
 const DEPTH = 0.42;
 
@@ -81,16 +88,12 @@ interface Swarm {
 }
 const MAX_DROPS = 1400;
 
-interface KingView {
-  root: Entity;
-  body: Entity;
-  helmet: Entity;
-  crown: Entity;
-  gone: number;
-}
-
 /** Everything in the contraption, drawn from the sim's cells. */
-export function createKingScene(app: Application, opts: { shadows?: boolean; effects?: boolean } = {}): KingScene {
+export function createKingScene(
+  app: Application,
+  models: Models,
+  opts: { shadows?: boolean; effects?: boolean } = {},
+): KingScene {
   const device = app.graphicsDevice;
   app.scene.ambientLight = new Color(0.52, 0.48, 0.62);
   let effects = opts.effects ?? true;
@@ -241,7 +244,93 @@ export function createKingScene(app: Application, opts: { shadows?: boolean; eff
     g.color(hex(COLORS.wall)).box(wx(-1.5), wy(-2.5), -DEPTH - 0.12, wx(b.w + 1.5), wy(0), DEPTH + 0.18, 0, { top });
     for (const x of [-1.2, b.w - 1.6])
       g.box(wx(x), wy(GRID_H), -DEPTH, wx(x + 2.8), wy(GRID_H + 2.6), DEPTH, 0, { top });
+    // Each vault in its king's colours: a banner on the back wall.
+    sim.players.forEach((_, k) => {
+      const seat = hex(SEAT_COLORS[k]!);
+      const x = wx(k * PITCH + 6.5),
+        z = -DEPTH + 0.02;
+      const top = wy(GATE_Y) - 0.1,
+        low = 0.42,
+        w = 0.27;
+      g.color(shade(seat, 0.5)).box(x - w - 0.03, top, z, x + w + 0.03, top + 0.035, z + 0.03);
+      g.color(shade(seat, 0.62)).quad(x - w, low, z, x + w, low, z, x + w, top, z, x - w, top, z);
+      g.tri(x - w, low, z, x, low - 0.13, z, x, low, z).tri(x, low, z, x, low - 0.13, z, x + w, low, z);
+      g.color(shade(seat, 0.8)).rectZ(x - w + 0.05, low, x - w + 0.075, top, z + 0.004);
+      g.rectZ(x + w - 0.075, low, x + w - 0.05, top, z + 0.004);
+    });
     walls = meshEntity(g.build(device), vertexMat, world);
+    buildTorches(sim);
+  }
+
+  // --- torches: one on every pillar between the vaults, all in one draw; the flames and their light in two more ---
+  const torchMat = new StandardMaterial();
+  torchMat.diffuseVertexColor = true;
+  torchMat.useMetalness = false;
+  torchMat.gloss = 0.2;
+  torchMat.specular = new Color(0.04, 0.04, 0.04);
+  torchMat.update();
+  const flameMat = torchMat.clone();
+  flameMat.emissive = new Color(1, 0.42, 0.1);
+  flameMat.emissiveVertexColor = false;
+  flameMat.update();
+  const glowDisc = new StandardMaterial();
+  glowDisc.useLighting = false;
+  glowDisc.diffuse = new Color(0, 0, 0);
+  glowDisc.emissiveVertexColor = true;
+  glowDisc.emissive = new Color(1, 1, 1);
+  glowDisc.blendType = BLEND_ADDITIVE;
+  glowDisc.depthWrite = false;
+  glowDisc.update();
+  const torchData = readMeshData(models.props.torch);
+  const flameData = readMeshData(models.props.flame);
+  let torches: Entity | null = null;
+  let flames: Entity[] = [];
+  function buildTorches(sim: KingSim) {
+    torches?.destroy();
+    torches = new Entity('torches');
+    world.addChild(torches);
+    flames = [];
+    const wood = new MeshMerger();
+    const halo = new Geo();
+    const n = 20;
+    for (let k = 0; k <= sim.players.length; k++) {
+      const x = wx(k * PITCH + 0.5),
+        y = 0.66,
+        z = DEPTH + 0.02;
+      m4.setTRS(pos.set(x, y, z), new Quat().setFromEulerAngles(16, 0, 0), scl.set(TORCH, TORCH, TORCH));
+      wood.add(torchData, m4);
+      const one = new MeshMerger();
+      one.add(flameData, new Mat4().setScale(TORCH, TORCH, TORCH));
+      const f = meshEntity(one.build(device), flameMat, torches, false);
+      f.setLocalPosition(x, y, z);
+      f.setLocalEulerAngles(16, 0, 0);
+      flames.push(f);
+      // Its light on the stone around it.
+      const cy = y + 0.36,
+        cz = z + 0.12;
+      // Rings that fade out quadratically, so the edge does not show.
+      const rings = 5;
+      const mid = halo.color(LIGHT).vert(x, cy, cz, 0, 0, 1);
+      for (let j = 1; j <= rings; j++) {
+        const fade = (1 - j / rings) ** 2;
+        halo.color(shade(LIGHT, fade));
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * Math.PI * 2,
+            r = (j / rings) * 0.55;
+          halo.vert(x + Math.cos(a) * r, cy + Math.sin(a) * r, cz, 0, 0, 1);
+        }
+      }
+      for (let i = 0; i < n; i++) {
+        const next = (i + 1) % n;
+        halo.tri3(mid, mid + 1 + i, mid + 1 + next);
+        for (let j = 0; j < rings - 1; j++) {
+          const a = mid + 1 + j * n;
+          halo.tri3(a + i, a + n + i, a + n + next).tri3(a + i, a + n + next, a + next);
+        }
+      }
+    }
+    meshEntity(wood.build(device), torchMat, torches);
+    meshEntity(halo.build(device), glowDisc, torches, false).render!.receiveShadows = false;
   }
 
   /** A pin: a golden bar across the chamber with a ring to pull on at the front. */
@@ -356,41 +445,8 @@ export function createKingScene(app: Application, opts: { shadows?: boolean; eff
   // --- kings ---
   const kingsRoot = new Entity('kings');
   world.addChild(kingsRoot);
-  let kings: KingView[] = [];
-  function makeKing(seat: string): KingView {
-    const root = new Entity('king');
-    kingsRoot.addChild(root);
-    const body = new Entity('body');
-    root.addChild(body);
-    const cloth = mat(seat);
-    const skin = mat('#ffd9b3');
-    const white = mat('#fbf4ea');
-    const dark = mat('#2f2a3a');
-    prim(body, 'cone', cloth, [0, 0.2, 0], [0.44, 0.44, 0.36]);
-    prim(body, 'cylinder', white, [0, 0.025, 0], [0.46, 0.05, 0.38]);
-    for (const s of [-1, 1]) {
-      prim(body, 'sphere', cloth, [s * 0.15, 0.25, 0.04], [0.12, 0.17, 0.12]);
-      prim(body, 'sphere', skin, [s * 0.18, 0.17, 0.08], [0.08, 0.08, 0.08]);
-      prim(body, 'sphere', dark, [s * 0.052, 0.455, 0.125], [0.034, 0.044, 0.02]);
-    }
-    prim(body, 'sphere', skin, [0, 0.43, 0], [0.27, 0.25, 0.26]);
-    prim(body, 'sphere', white, [0, 0.35, 0.07], [0.23, 0.17, 0.17]);
-    prim(body, 'sphere', skin, [0, 0.42, 0.135], [0.05, 0.045, 0.05]);
-    const g = new Geo();
-    const gold = hex('#ffcf3a');
-    g.color(gold).prism(0, 0, 0, 0.07, 0.115, 0.125, 10, {});
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * Math.PI * 2 + Math.PI / 10;
-      g.push(Math.cos(a) * 0.112, 0.06, Math.sin(a) * 0.112)
-        .prism(0, 0, 0, 0.09, 0.034, 0, 4, {})
-        .pop();
-    }
-    const crown = meshEntity(g.build(device), vertexMat, body);
-    crown.setLocalPosition(0, 0.52, 0);
-    // The helmet: an iron pot under the crown, gone after the first boulder.
-    const helmet = prim(body, 'sphere', mat('#aab1c6', { gloss: 0.7 }), [0, 0.475, -0.005], [0.3, 0.21, 0.29]);
-    return { root, body, helmet, crown, gone: 0 };
-  }
+  let kings: King[] = [];
+  const rig = createKings(app, models, vertexMat);
 
   // --- smoke puffs ---
   const puffs: { x: number; y: number; z: number; vx: number; vy: number; age: number; life: number; r: number }[] = [];
@@ -472,8 +528,8 @@ export function createKingScene(app: Application, opts: { shadows?: boolean; eff
       buildWalls(sim);
       buildPins(sim);
       if (kings.length !== sim.players.length || sim.round === 1) {
-        for (const k of kings) k.root.destroy();
-        kings = sim.players.map((_, i) => makeKing(SEAT_COLORS[i % SEAT_COLORS.length]!));
+        for (const k of kings) k.destroy();
+        kings = sim.players.map((_, i) => rig.make(kingsRoot, i, SEAT_COLORS[i]!));
       }
       kings.forEach((k, i) => k.root.setLocalPosition(wx(i * PITCH + 6.5), 0, 0));
       selected = null;
@@ -490,6 +546,8 @@ export function createKingScene(app: Application, opts: { shadows?: boolean; eff
       const x = wx(k * PITCH + 6.5);
       puff(x, kind === 'helmet' ? 0.6 : 0.3, kind === 'helmet' ? 10 : 34, kind === 'helmet' ? 0.5 : 0.9, 0.09);
       shakeAmp = Math.max(shakeAmp, kind === 'helmet' ? 0.05 : 0.1);
+      if (kind === 'helmet') kings[k]?.dent();
+      else kings[k]?.fall(kind);
     },
     shake(amount) {
       shakeAmp = Math.min(0.14, Math.max(shakeAmp, amount));
@@ -622,21 +680,24 @@ export function createKingScene(app: Application, opts: { shadows?: boolean; eff
         g.e.enabled = g.open < 0.97;
       });
 
-      // Kings: whoever's turn it is hops; the ones under a groaning gate cower.
+      // Kings: whoever's turn it is points at the pins; the ones under a groaning gate run for it, on the spot.
       kings.forEach((v, i) => {
         const p = sim.players[i]!;
-        if (!p.alive) v.gone = Math.min(1, v.gone + dt * 3);
-        const turn = sim.phase === 'aim' && sim.current === i;
+        // A match that is already further on (nobody told us how this one went).
+        if (!p.alive && !v.fallen) v.fall('lava');
         const won = sim.phase === 'over' && sim.winner === i;
         const fear = p.alive ? Math.max(0, sim.strain(i) - 0.6) * 2 : 0;
-        const hop = won ? Math.abs(Math.sin(time * 7)) * 0.16 : turn ? Math.abs(Math.sin(time * 5)) * 0.05 : 0;
-        const squash = 1 - fear * 0.16 + (hop ? 0 : Math.sin(time * 2.4 + i) * 0.012);
-        v.body.setLocalScale(1 + fear * 0.06, squash, 1);
-        v.body.setLocalPosition(fear ? Math.sin(time * 45 + i) * 0.008 * fear : 0, hop, 0);
-        v.body.setLocalEulerAngles(0, won ? Math.sin(time * 3.5) * 25 : Math.sin(time * 0.9 + i * 2) * 8, 0);
-        v.helmet.enabled = p.helmet;
-        v.root.setLocalScale(1 - v.gone, 1 - v.gone, 1 - v.gone);
-        v.root.enabled = v.gone < 1;
+        const turn = sim.phase === 'aim' && sim.current === i;
+        v.mood(won ? 'Win' : fear > 0.15 ? 'Panic' : turn ? 'Point' : 'Idle');
+        if (!v.fallen) v.body.setLocalEulerAngles(0, won ? 0 : Math.sin(time * 0.9 + i * 2) * 8, 0);
+        v.helmet(p.helmet);
+        v.update(dt);
+      });
+
+      // Torches flicker.
+      flames.forEach((f, i) => {
+        const t = time * 9 + i * 2.1;
+        f.setLocalScale(1 + Math.sin(t * 1.3) * 0.06, 1 + Math.sin(t) * 0.09 + Math.sin(t * 2.3) * 0.05, 1);
       });
 
       // Smoke.
