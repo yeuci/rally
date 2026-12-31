@@ -100,7 +100,8 @@ Every Rally room extends `RallyRoom<State>` and implements `onGame*` hooks inste
 - **Seats and reconnection.** A non-consented drop calls `onGameDrop` (mark the player disconnected) and holds the
   seat for `reconnectSeconds` (**60**, so the shell's rejoin sheet can `POST /matchmake/reconnect/<roomId>` with
   `{ reconnectionToken }`: the SDK's `<roomId>:<token>` split on its first `:`). A client kicked by the flood cap
-  gets no grace: its seat is freed at once. `onGameReconnect` runs on return (same sessionId). `onGameLeave` runs
+  gets no grace: its seat is freed at once. `onGameReconnect` runs on return (same sessionId). The page may have been
+  reloaded, so a room forgets the player's last input sequence number there (a new page counts from 1 again). `onGameLeave` runs
   when the seat is really gone. `maxClients` and `gameId` come from the room definition in registry.ts (definition options
   override client options).
 - **Metadata.** `{ gameId, name, players, connected, maxPlayers, private, code?, partyId?, serverVersion, ...extraMetadata() }`,

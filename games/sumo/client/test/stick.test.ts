@@ -38,3 +38,18 @@ test('a fresh sender has nothing to release', () => {
   assert.equal(s.release(0), null);
   assert.equal(sent.length, 0);
 });
+
+test('after a reconnect a finger held still is sent again, a stick let go is not', () => {
+  const { sent, s } = sender();
+  s.offer({ x: 1, y: 0 }, 0);
+  s.resync();
+  assert.deepEqual(s.offer({ x: 1, y: 0 }, 1000), { x: 1, y: 0 });
+  assert.deepEqual(
+    sent.map((m) => m.s),
+    [1, 2],
+    'the count goes on',
+  );
+  s.release(1100);
+  s.resync();
+  assert.equal(s.offer({ x: 0, y: 0 }, 2000), null);
+});

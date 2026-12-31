@@ -207,3 +207,15 @@ test('the shotgun fans its pellets; tracers stop at walls and drawn zombies', ()
   const w = SAFE_WALLS.find((b) => b.x1 - b.x0 > 3)!;
   assert.ok(Math.abs(tracerLength((w.x0 + w.x1) / 2, w.y1 + 2, 0, -1, 15, []) - 2) < 0.05, 'the safehouse wall');
 });
+
+test('after a reconnect what is held is sent again, though nothing changed; the count goes on', () => {
+  const { s, sent } = sender();
+  s.offer(cmd({ move: { x: 1, y: 0 } }), 0);
+  assert.equal(s.offer(cmd({ move: { x: 1, y: 0 } }), 1000), null, 'unchanged');
+  s.resync();
+  assert.equal(s.offer(cmd({ move: { x: 1, y: 0 } }), 2000)?.mx, 1);
+  assert.deepEqual(
+    sent.map((m) => m.s),
+    [1, 2],
+  );
+});

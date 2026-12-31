@@ -76,3 +76,16 @@ test('a small correction blends out; a morning teleport snaps', () => {
   p.rebase({ x: -5, y: -4.4, vx: 0, vy: 0, speed: 1, zones: 0 }, 800, 800);
   assert.ok(Math.abs(p.sample(800)!.x + 5) < 1e-6, 'snapped');
 });
+
+test('after a reconnect what is held is sent again, though nothing changed; the count goes on', () => {
+  const sent: SentInput[] = [];
+  const s = new InputSender((m) => sent.push(m));
+  s.offer(cmd({ x: 1 }), 0);
+  assert.equal(s.offer(cmd({ x: 1 }), 1000), null, 'unchanged');
+  s.resync();
+  assert.equal(s.offer(cmd({ x: 1 }), 2000)?.mx, 1);
+  assert.deepEqual(
+    sent.map((m) => m.s),
+    [1, 2],
+  );
+});

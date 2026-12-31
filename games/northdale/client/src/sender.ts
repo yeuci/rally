@@ -100,6 +100,11 @@ export class InputSender {
     return this.last;
   }
 
+  /** The server let go of our controls (a reconnect): the next offer goes out whatever it is. */
+  resync(): void {
+    this.last = null;
+  }
+
   private emit(move: Vec2, aim: Vec2, cmd: Command, now: number): SentInput {
     const msg: SentInput = {
       mx: move.x,

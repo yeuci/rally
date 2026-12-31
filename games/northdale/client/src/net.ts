@@ -17,6 +17,8 @@ export interface Net {
   readonly rttMs: number | null;
   offer(cmd: Command, now: number): SentInput | null;
   release(now: number): SentInput | null;
+  /** Reconnected: the server let go of our controls meanwhile, so what we hold has to be sent again. */
+  resync(): void;
   onFx(fn: (batch: FxBatch) => void): void;
   onResult(fn: (result: ResultMessage) => void): void;
   onPatch(fn: (t: number) => void): void;
@@ -78,6 +80,9 @@ export async function connect(
     },
     release(now) {
       return leaving ? null : sender.release(now);
+    },
+    resync() {
+      sender.resync();
     },
     onFx(fn) {
       fxHandlers.push(fn);

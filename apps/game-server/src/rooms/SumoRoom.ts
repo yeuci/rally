@@ -115,6 +115,8 @@ export class SumoRoom extends RallyRoom<SumoState> {
   }
 
   protected override onGameReconnect(client: RallyClient) {
+    // A reloaded page keeps its seat but counts its inputs from 1 again.
+    this.lastSeq.delete(client.sessionId);
     this.match.setConnected(client.sessionId, true);
     this.sync();
   }

@@ -345,6 +345,7 @@ export function stageArt(shot: ArtShot, deps: { app: Application; scene: SumoSce
     rttMs: RTT_MS,
     offerStick: () => null,
     releaseStick: () => null,
+    resync() {},
     onFx() {},
     onPatch(fn) {
       patchHandlers.push(fn);
