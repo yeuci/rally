@@ -44,6 +44,8 @@ export interface GolfStateView {
   rounds: number;
   hole: number;
   cup: number;
+  /** The hole after this one; -1 = none. */
+  next: number;
   /** Steps since the hole was opened: what the balls above belong to. */
   step: number;
   winner: string;

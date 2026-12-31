@@ -1,7 +1,7 @@
 # tooling/clay
 
 Sculpts and lights the models of a Rally game with Python and Blender's `bpy`, without opening Blender. The results are
-small enough for a phone. `games/lift` and `games/declare` are made with it.
+small enough for a phone. `games/lift`, `games/declare` and `games/golf` are made with it.
 
 This is not a pnpm package, and neither CI nor a game's build needs it: games commit the packed results. You only need
 it to change a model.
@@ -42,14 +42,21 @@ Things without a skeleton are sculpted the same way, but share one texture sheet
 material (see `games/declare/scripts/sculpt/things.py`).
 
 ```bash
-python sheet.py <cast.py> <name> <out dir> [--size 2048] [--coarse 2]   # all of the cast, one mesh each, one sheet
+python sheet.py <cast.py> <name> <out dir> [--size 2048] [--coarse 2] [--reach 1]   # one mesh each, one sheet
 ```
+
+Grey spots in the colours mean the light model lies too far from its sculpture for the bake to find it. That happens to
+models of very few triangles; `--reach 3.5` looks 3.5 times as far (see `games/golf/scripts/sculpt/build.sh`).
 
 ## Rooms
 
 `joinery.py` builds boxes, turned and swept shapes; `surfaces.py` paints tiling pictures and their normal maps; `bake.py`
 lights the room with Cycles once and stores the result as a light map and a picture of the room all round for its
 reflections. `games/lift/scripts/sculpt/room.py` puts them together; `--look` renders a picture instead of baking.
+
+`games/golf/scripts/sculpt/village.py` does the same out of doors, eight times over: `lightmap` takes a `name` per scene
+and a `detail` by object, so the grass you play on gets a finer light map than the houses behind it, and `export` knows
+materials whose pictures are shared (`elsewhere`). It also throws away the faces its camera can never see.
 
 ## Files
 

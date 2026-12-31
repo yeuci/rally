@@ -245,6 +245,7 @@ export class GolfRoom extends RallyRoom<GolfState> {
     s.rounds = m.rules.rounds;
     s.hole = m.green?.hole.id ?? 0;
     s.cup = m.cup;
+    s.next = m.next;
     s.step = m.green?.step ?? 0;
     s.winner = m.winner ?? '';
     for (const [id, p] of m.players) {

@@ -250,6 +250,12 @@ export class GolfMatch {
     return events;
   }
 
+  /** The hole after this one, so that pages can get it ready; -1 = none, or this is the last. */
+  get next(): number {
+    if (this.phase === 'waiting' || this.phase === 'over' || this.round >= this.rules.rounds) return -1;
+    return this.rules.hole >= 0 ? this.rules.hole : (this.order[this.round] ?? -1);
+  }
+
   private setPhase(phase: Phase, timer: number, events: MatchEvent[]) {
     this.phase = phase;
     this.timer = timer;

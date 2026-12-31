@@ -41,6 +41,7 @@ export const GolfState = schema(
     rounds: t.uint8().default(6),
     hole: t.uint8().default(0),
     cup: t.uint8().default(0),
+    next: t.int8().default(-1),
     step: t.uint32().default(0),
     winner: t.string().default(''),
     code: t.string().default(''),

@@ -218,6 +218,7 @@ test('a hole: points by order, the clock runs down once somebody is in, and the 
   const m = match(3, { hole: 0, rounds: 2 });
   assert.deepEqual([m.phase, m.round, m.match], ['play', 1, 1]);
   assert.ok(m.timer > 70);
+  assert.equal(m.next, 0);
   tapIn(m, 1);
   assert.deepEqual([P(m, 1).order, P(m, 1).gained, P(m, 1).aces], [1, 10 + 3, 1]);
   assert.ok(m.timer <= m.rules.closingTime);
@@ -229,6 +230,7 @@ test('a hole: points by order, the clock runs down once somebody is in, and the 
   until(m, () => m.phase === 'score', 26);
   assert.deepEqual([P(m, 0).order, P(m, 0).gained], [0, 0]);
   until(m, () => m.round === 2);
+  assert.equal(m.next, -1, 'the last one');
   // Whoever is behind stands in front.
   const spot = teeSpot(m.green!.hole, 0);
   assert.ok(Math.abs(B(m, 0).x - spot[0]) < 1e-6 && Math.abs(B(m, 0).z - spot[1]) < 1e-6);

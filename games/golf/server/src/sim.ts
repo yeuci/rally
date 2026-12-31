@@ -43,7 +43,7 @@ export interface Ball {
 }
 
 export type SimEvent =
-  | { type: 'putt'; id: string; power: number }
+  | { type: 'putt'; id: string; dx: number; dz: number; power: number }
   | { type: 'wall'; id: string; hard: number }
   /** Against something that pushes back or moves. */
   | { type: 'bump'; id: string; hard: number; post: number }
@@ -153,7 +153,7 @@ export class Green {
     b.strokes++;
     b.touched = '';
     b.touchedAt = this.step - BLAME_STEPS;
-    this.events.push({ type: 'putt', id: b.id, power });
+    this.events.push({ type: 'putt', id: b.id, dx: dx / l, dz: dz / l, power });
     return true;
   }
 
