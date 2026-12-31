@@ -20,11 +20,11 @@ import bpy
 import bmesh
 import numpy as np
 from mathutils import Matrix
-from mathutils.bvhtree import BVHTree
 
 import bake
 import look
 from joinery import Workshop
+from scenery import everything, load_sheet, place, sheet_material, split_unseen
 from surfaces import X, Y, N, blend, image, material, noise, normals
 
 out = os.path.abspath(sys.argv[1])
@@ -151,15 +151,8 @@ ROUGH = {"turf": 0.9, "meadow": 0.95, "cobble": 0.8, "wall": 0.85, "clay": 0.6, 
 M = {k: material(k, rough=ROUGH[k], picture=im, bumps=BUMPS.get(k)) for k, im in PICTURES.items()}
 
 
-def sheet_material():
-    load = lambda kind, data: bpy.data.images.load(f"{out}/props-{kind}.webp")
-    color, bumps = load("color", False), load("normal", True)
-    bumps.colorspace_settings.name = "Non-Color"
-    return material("props", rough=0.8, picture=color, bumps=bumps)
-
-
 M.update(
-    props=sheet_material(),
+    props=sheet_material(out, "props"),
     cream=material("cream", (0.84, 0.74, 0.56), 0.85),
     rose=material("rose", (0.78, 0.40, 0.33), 0.85),
     sky=material("sky", (0.34, 0.55, 0.70), 0.85),
@@ -203,39 +196,12 @@ def put(make, x, y, turn=0.0, scale=1.0, z=GROUND):
             o.data.update()
 
 
-bpy.ops.import_scene.gltf(filepath=f"{out}/props.glb")
-SHEET = {o.name: o for o in bpy.data.objects if o.type == "MESH"}
-for o in SHEET.values():
-    o.hide_render = True
-    # As it was imported: y-up turned into z-up on the object. And the normals come as numbers that would not turn along
-    # with the copies: weld the seams and let them follow from the faces, as they were made.
-    o.data.transform(o.matrix_world)
-    o.matrix_world = Matrix.Identity(4)
-    if "custom_normal" in o.data.attributes:
-        o.data.attributes.remove(o.data.attributes["custom_normal"])
-    bm = bmesh.new()
-    bm.from_mesh(o.data)
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
-    for f in bm.faces:
-        f.smooth = True
-    bm.to_mesh(o.data)
-    bm.free()
+SHEET = load_sheet(f"{out}/props.glb")
 
 
 def prop(name, x, y, turn=None, scale=1.0, z=GROUND, tall=1.0):
     """A copy of one of props.py's sculptures."""
-    src = SHEET[name]
-    o = bpy.data.objects.new(name, src.data.copy())
-    scene.collection.objects.link(o)
-    turn = rng.random() * 6.28 if turn is None else turn
-    m = Matrix.Translation((x, y, z)) @ Matrix.Rotation(turn, 4, "Z") @ Matrix.Diagonal((scale, scale, scale * tall, 1))
-    o.data.transform(m)
-    o.data.materials.clear()
-    o.data.materials.append(M["props"])
-    # The same name as everything else here, or joining keeps two sets.
-    o.data.uv_layers[0].name = "UVMap"
-    w.groups.setdefault(w.group, []).append(o)
-    return o
+    return place(w, SHEET[name], M["props"], x, y, z, rng.random() * 6.28 if turn is None else turn, scale, tall)
 
 
 # --- houses ---
@@ -916,58 +882,6 @@ if what == "shared":
     sys.exit()
 
 
-def split_unseen(o, eyes):
-    """Take the faces nobody can ever see out of `o` into an object of their own: it still casts its shadow here, but the
-    phone never gets it. The game looks one way only, so that is every back and every underside."""
-    me = o.data
-    n = len(me.polygons)
-    normal, centre = np.empty(n * 3, np.float32), np.empty(n * 3, np.float32)
-    me.polygons.foreach_get("normal", normal)
-    me.polygons.foreach_get("center", centre)
-    normal, centre = normal.reshape(-1, 3), centre.reshape(-1, 3) + np.array(o.location, np.float32)
-    # Only what lies ahead of an eye counts: it looks down at 45 degrees.
-    d = eyes[None] - centre[:, None]
-    far = np.linalg.norm(d, axis=2)
-    faces = (np.einsum("ijk,ik->ij", d, normal) > -0.02 * far) & (-d[..., 1] > 1.5) & (far < 42)
-    seen = np.zeros(n, bool)
-    pick = np.random.default_rng(1)
-    co = np.empty(len(me.vertices) * 3, np.float32)
-    me.vertices.foreach_get("co", co)
-    co = co.reshape(-1, 3) + np.array(o.location, np.float32)
-    for i, p in enumerate(me.polygons):
-        ahead = np.flatnonzero(faces[i])
-        if not len(ahead):
-            continue
-        spots = [centre[i]] + [centre[i] * 0.15 + co[v] * 0.85 for v in p.vertices]
-        for k in pick.permutation(ahead)[:26]:
-            for spot in spots:
-                line = spot - eyes[k]
-                long = float(np.linalg.norm(line))
-                if TREE.ray_cast(eyes[k].tolist(), (line / long).tolist(), long - 0.02)[0] is None:
-                    seen[i] = True
-                    break
-            if seen[i]:
-                break
-    # And what touches something seen, if it faces that way at all: a camera between those tried sees round a corner.
-    points = np.zeros(len(me.vertices), bool)
-    for i in np.flatnonzero(seen):
-        points[list(me.polygons[i].vertices)] = True
-    for i in np.flatnonzero(~seen & faces.any(1)):
-        seen[i] = any(points[v] for v in me.polygons[i].vertices)
-    if seen.all():
-        return
-    rest = o.copy()
-    rest.data = me.copy()
-    scene.collection.objects.link(rest)
-    for ob, drop in ((o, ~seen), (rest, seen)):
-        bm = bmesh.new()
-        bm.from_mesh(ob.data)
-        bm.faces.ensure_lookup_table()
-        bmesh.ops.delete(bm, geom=[bm.faces[i] for i in np.flatnonzero(drop)], context="FACES")
-        bm.to_mesh(ob.data)
-        bm.free()
-
-
 # Where the game's camera gets to (client/src/scene.ts), and a little more for the store pictures.
 EYES = np.array(
     [(x, y, z) for x in (X0 * 0.8 - 1, 0, X1 * 0.8 + 1) for y in np.arange(Y0 - 17, Y1 - 6, 2.0) for z in (9.0, 17.0)],
@@ -975,21 +889,10 @@ EYES = np.array(
 )
 
 
-def everything():
-    """All that stands in the way, for the line of sight."""
-    points, faces = [], []
-    for o in groups.values():
-        n = len(points)
-        points += [(o.matrix_world @ v.co).to_tuple() for v in o.data.vertices]
-        faces += [[n + v for v in p.vertices] for p in o.data.polygons]
-    return BVHTree.FromPolygons(points, faces)
-
-
-bpy.context.view_layer.update()
-TREE = everything()
+tree = everything(groups.values())
 for name, o in groups.items():
     if name not in ("green", "fan"):
-        split_unseen(o, EYES)
+        split_unseen(o, EYES, tree)
 print({k: sum(len(p.vertices) - 2 for p in o.data.polygons) for k, o in groups.items()}, "triangles seen", flush=True)
 if "--count" in sys.argv:
     c = np.zeros(len(groups["near"].data.materials), int)

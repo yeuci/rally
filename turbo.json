@@ -157,6 +157,15 @@
         "../scripts/**"
       ]
     },
+    "@rally/game-stairs#typecheck": {
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "../scripts/**"
+      ]
+    },
     "@rally/game-surge#lint": {
       "inputs": [
         "$TURBO_DEFAULT$",
@@ -182,6 +191,12 @@
       ]
     },
     "@rally/game-golf#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "../scripts/**"
+      ]
+    },
+    "@rally/game-stairs#lint": {
       "inputs": [
         "$TURBO_DEFAULT$",
         "../scripts/**"

@@ -23,7 +23,7 @@ export const OVER_TIME = 11;
 // --- the staircase -----------------------------------------------------------------------------------------------
 /** The bell hangs on this step; 0 is the floor, where nobody falls any further. */
 export const TOP = 40;
-export const LANES = 6;
+export const LANES = 5;
 export const LANE = 1.1;
 /** How far to the side anybody gets. */
 export const EDGE = (LANES * LANE) / 2 - 0.4;
@@ -61,7 +61,9 @@ export const ROOM = 0.72;
 // --- what comes down ---------------------------------------------------------------------------------------------
 /** Steps a second. */
 export const WAVE_SPEED = 6.5;
-export const WAVE_FROM = TOP + 5;
+/** The wave gathers this many steps behind the bell. */
+export const STEP_FROM = 5;
+export const WAVE_FROM = TOP + STEP_FROM;
 export const WAVE_TO = -3;
 export const DUCK_SPEED = 5.2;
 export const DUCK_FROM = TOP + 1;

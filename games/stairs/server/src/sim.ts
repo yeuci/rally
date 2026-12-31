@@ -112,6 +112,9 @@ export class Stairs {
   /** The round is decided: no more leaps. */
   closed = false;
   climbers: Climber[] = [];
+  /** A page that runs ahead of the server does not know what the others have just done, so there only this one falls:
+   * the rest do when the server says so. '' = everybody. */
+  only = '';
   events: SimEvent[] = [];
 
   constructor(seed: number, lvl: number, goAt = 0) {
@@ -202,8 +205,8 @@ export class Stairs {
     c.mode = Mode.stand;
     c.until = this.frame + STEADY_FRAMES;
   }
-  private fall(c: Climber, steps: number, cause: Cause, root: string) {
-    if (c.s <= 0) return;
+  private fall(c: Climber, steps: number, cause: Cause, root: string): boolean {
+    if (c.s <= 0 || (this.only && c.id !== this.only)) return false;
     const from = c.s;
     c.mode = Mode.fall;
     c.to = Math.max(0, Math.round(c.s) - steps);
@@ -213,6 +216,7 @@ export class Stairs {
     c.swept = 0;
     c.falls++;
     this.events.push({ type: 'fall', id: c.id, cause, from });
+    return true;
   }
   /** Stairs are not fair: a tumble finds the next one down. */
   private swerve(c: Climber): number {
@@ -304,7 +308,7 @@ export class Stairs {
           this.getUp(c, q.s);
           break;
         }
-        this.fall(q, BOWL_FALL, Cause.bowled, c.root);
+        if (!this.fall(q, BOWL_FALL, Cause.bowled, c.root)) continue;
         c.to = Math.max(0, c.to - ROLL_ON);
         const root = this.climber(c.root) ?? c;
         root.swept++;
