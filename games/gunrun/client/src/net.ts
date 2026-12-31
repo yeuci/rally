@@ -20,6 +20,8 @@ export interface Net {
   offer(cmd: Command, now: number): SentInput | null;
   /** Stop moving and attacking at once (pause, hidden page, blur, exit). */
   release(now: number): SentInput | null;
+  /** Reconnected: the server let go of our controls meanwhile, so what we hold has to be sent again. */
+  resync(): void;
   onFx(fn: (batch: FxBatch) => void): void;
   /** This player's `result` after each match (malformed messages are dropped). */
   onResult(fn: (result: ResultMessage) => void): void;
@@ -86,6 +88,9 @@ export async function connect(
     },
     release(now) {
       return leaving ? null : sender.release(now);
+    },
+    resync() {
+      sender.resync();
     },
     onFx(fn) {
       fxHandlers.push(fn);

@@ -593,6 +593,12 @@ export class NorthdaleMatch {
     if (p && p.connected) p.input = input;
   }
 
+  /** A reloaded page counts its item taps from `use` on: that is not a tap. */
+  recount(id: string, use: number): void {
+    const p = this.players.get(id);
+    if (p) p.lastUse = use;
+  }
+
   /** The client was drawing the zombies at tick `rt`: its shots rewind them by the difference (capped). */
   setViewTick(id: string, rt: number): void {
     const p = this.players.get(id);
@@ -1014,7 +1020,8 @@ export class NorthdaleMatch {
     const goo = this.gooCenters();
     for (const p of this.ordered) {
       if (p.life === 'dead') continue;
-      const input = p.connected ? p.input : NO_INPUT;
+      // (Idle while disconnected, see `setConnected`; with `NO_INPUT` its item counter of 0 would use an item.)
+      const input = p.input;
       if (input.aim && p.life === 'alive') p.aim = Math.atan2(input.aim.y, input.aim.x);
       movePlayer(p, input.move, this.speedOf(p), goo, dt);
       p.fireCd -= dt;

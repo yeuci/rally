@@ -33,6 +33,11 @@ export class StickSender {
     return this.emit({ x: 0, y: 0 }, now);
   }
 
+  /** The server forgot our stick (a reconnect): a finger held still has to be sent again. */
+  resync(): void {
+    this.lastSent = { x: 0, y: 0 };
+  }
+
   private emit(stick: Vec2, now: number): Vec2 {
     this.seq++;
     this.send({ x: stick.x, y: stick.y, s: this.seq });

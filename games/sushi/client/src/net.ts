@@ -20,6 +20,8 @@ export interface Net {
   offer(cmd: Command, now: number): SentInput | null;
   /** Stop moving and let go of the button at once (pause, hidden page, the host's menu, exit). */
   release(now: number): SentInput | null;
+  /** Reconnected: the server let go of our controls meanwhile, so what we hold has to be sent again. */
+  resync(): void;
   onFx(fn: (batch: FxBatch) => void): void;
   /** This chef's `result` after each day (malformed messages are dropped). */
   onResult(fn: (result: ResultMessage) => void): void;
@@ -87,6 +89,9 @@ export async function connect(
     },
     release(now) {
       return leaving ? null : sender.release(now);
+    },
+    resync() {
+      sender.resync();
     },
     onFx(fn) {
       fxHandlers.push(fn);

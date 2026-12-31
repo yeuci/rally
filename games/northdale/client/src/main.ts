@@ -922,6 +922,7 @@ async function boot() {
     if (!rally.isHosted) hud.setMessage('Connection lost', 'Reconnecting…');
   });
   net.room.onReconnect(() => {
+    net?.resync();
     netStatus('connected');
     hud.setMessage(null);
     reportReconnection();

@@ -326,6 +326,7 @@ export function stageArt(shot: ArtShot, deps: { app: Application; scene: SushiSc
     rttMs: RTT_MS,
     offer: () => null,
     release: () => null,
+    resync() {},
     onFx() {},
     onPatch(fn) {
       patchHandlers.push(fn);

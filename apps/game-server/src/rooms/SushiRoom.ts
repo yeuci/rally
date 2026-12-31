@@ -130,6 +130,8 @@ export class SushiRoom extends RallyRoom<SushiState> {
   bots = new BotCrew(this.game);
 
   private readonly lastSeq = new Map<string, number>();
+  /** Players back from a drop who have not sent an input yet: their last sequence number from before it. */
+  private readonly seqBefore = new Map<string, number>();
   private readonly inputRate = new Map<string, RateWindow>();
   private dayStartedAt = new Date();
   private published = '';
@@ -147,6 +149,10 @@ export class SushiRoom extends RallyRoom<SushiState> {
       const parsed = parseInput(raw);
       if (!parsed || parsed.seq <= (this.lastSeq.get(id) ?? -1)) return;
       this.lastSeq.set(id, parsed.seq);
+      const before = this.seqBefore.get(id);
+      this.seqBefore.delete(id);
+      // Counting from 1 again: a reloaded page, whose first `presses` is where it starts and not a new press.
+      if (before !== undefined && parsed.seq <= before) this.game.recount(id, parsed.input.presses);
       this.game.setInput(id, parsed.input);
     },
     /** `{ i }`: the night's vote. */
@@ -199,6 +205,10 @@ export class SushiRoom extends RallyRoom<SushiState> {
   }
 
   protected override onGameReconnect(client: RallyClient) {
+    // A reloaded page keeps its seat but counts its inputs from 1 again.
+    const seq = this.lastSeq.get(client.sessionId);
+    if (seq !== undefined) this.seqBefore.set(client.sessionId, seq);
+    this.lastSeq.delete(client.sessionId);
     this.game.setConnected(client.sessionId, true);
     this.sync();
   }
@@ -206,6 +216,7 @@ export class SushiRoom extends RallyRoom<SushiState> {
   protected override onGameLeave(client: RallyClient) {
     this.game.removePlayer(client.sessionId);
     this.lastSeq.delete(client.sessionId);
+    this.seqBefore.delete(client.sessionId);
     this.inputRate.delete(client.sessionId);
     // Bots never keep a room alive on their own.
     if (![...this.game.chefs.values()].some((c) => !c.bot)) this.removeBots(MAX_PLAYERS);

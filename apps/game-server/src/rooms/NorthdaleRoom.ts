@@ -141,6 +141,8 @@ export class NorthdaleRoom extends RallyRoom<NorthdaleState> {
   match = new NorthdaleMatch();
 
   private readonly lastSeq = new Map<string, number>();
+  /** Players back from a drop who have not sent an input yet: their last sequence number from before it. */
+  private readonly seqBefore = new Map<string, number>();
   private readonly inputRate = new Map<string, RateWindow>();
   private runStartedAt = new Date();
   private published = '';
@@ -159,6 +161,10 @@ export class NorthdaleRoom extends RallyRoom<NorthdaleState> {
       const parsed = parseInput(raw);
       if (!parsed || parsed.seq <= (this.lastSeq.get(id) ?? -1)) return;
       this.lastSeq.set(id, parsed.seq);
+      const before = this.seqBefore.get(id);
+      this.seqBefore.delete(id);
+      // Counting from 1 again: a reloaded page, whose first `use` is where it starts and not a new press.
+      if (before !== undefined && parsed.seq <= before) this.match.recount(id, parsed.input.use);
       this.match.setInput(id, parsed.input);
       if (parsed.rt !== null) this.match.setViewTick(id, parsed.rt);
     },
@@ -201,6 +207,10 @@ export class NorthdaleRoom extends RallyRoom<NorthdaleState> {
   }
 
   protected override onGameReconnect(client: RallyClient) {
+    // A reloaded page keeps its seat but counts its inputs from 1 again.
+    const seq = this.lastSeq.get(client.sessionId);
+    if (seq !== undefined) this.seqBefore.set(client.sessionId, seq);
+    this.lastSeq.delete(client.sessionId);
     this.match.setConnected(client.sessionId, true);
     this.sync();
   }
@@ -208,6 +218,7 @@ export class NorthdaleRoom extends RallyRoom<NorthdaleState> {
   protected override onGameLeave(client: RallyClient) {
     this.match.removePlayer(client.sessionId);
     this.lastSeq.delete(client.sessionId);
+    this.seqBefore.delete(client.sessionId);
     this.inputRate.delete(client.sessionId);
     this.sync();
     console.info(`[northdale ${this.roomId}] - ${client.auth?.username}`);

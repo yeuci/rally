@@ -450,6 +450,12 @@ export class SushiGame implements WorldView {
     if (c) c.name = name;
   }
 
+  /** A reloaded page counts its presses from `presses` on: that is not a press. */
+  recount(id: string, presses: number): void {
+    const c = this.chefs.get(id);
+    if (c) c.seenPresses = presses;
+  }
+
   setInput(id: string, input: ChefInput): void {
     const c = this.chefs.get(id);
     if (c) c.input = input;

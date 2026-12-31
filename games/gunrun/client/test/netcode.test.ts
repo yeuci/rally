@@ -160,3 +160,15 @@ test('the shotgun fans its pellets; tracers stop at walls and drawn players', ()
   assert.ok(Math.abs(tracerLength(0, 0.4, 1, 0, 15, [{ x: 3, y: 0.4, r: 0.5 }]) - 2.5) < 1e-9);
   assert.equal(tracerLength(0, 0.4, 1, 0, 2, []), 2, 'range');
 });
+
+test('after a reconnect what is held is sent again, though nothing changed; the count goes on', () => {
+  const { s, sent } = sender();
+  s.offer(cmd({ move: { x: 1, y: 0 } }), 0);
+  assert.equal(s.offer(cmd({ move: { x: 1, y: 0 } }), 1000), null, 'unchanged');
+  s.resync();
+  assert.equal(s.offer(cmd({ move: { x: 1, y: 0 } }), 2000)?.mx, 1);
+  assert.deepEqual(
+    sent.map((m) => m.s),
+    [1, 2],
+  );
+});

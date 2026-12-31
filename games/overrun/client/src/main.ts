@@ -158,7 +158,8 @@ const labels = new Map<string, HTMLElement>();
 let lastResult: unknown = null;
 let lastRun = -1;
 let lastPhase = '';
-let wantWeapon = 0;
+/** -1: not known yet (a reloaded page keeps the weapon in hand). */
+let wantWeapon = -1;
 let aimDir: Vec2 = { x: 0, y: -1 };
 let mySlot = -1;
 const kills = { seen: 0 };
@@ -464,6 +465,7 @@ function frame(dt: number) {
   const step = controls.takeWeaponStep();
   const pick = controls.takeWeaponPick();
   if (mine) {
+    if (wantWeapon < 0) wantWeapon = mine.weapon;
     const ammo = [Infinity, mine.a1, mine.a2, mine.a3, mine.a4];
     if (step) wantWeapon = cycleWeapon(mine.weapon, step, st.unlocked, ammo);
     if (pick !== null && pick < st.unlocked && (pick === 0 || (ammo[pick] ?? 0) > 0)) wantWeapon = pick;
@@ -484,7 +486,7 @@ function frame(dt: number) {
   if (aim) aimDir = aim;
   const firing = live && controls.fire && !mine.down && st.phase !== 'over';
   const sent = net.offer(
-    { move: live ? controls.move : { x: 0, y: 0 }, aim: aim, fire: firing, weapon: wantWeapon },
+    { move: live ? controls.move : { x: 0, y: 0 }, aim: aim, fire: firing, weapon: Math.max(0, wantWeapon) },
     now,
   );
   if (sent) predictor.recordStick(now, { x: sent.mx, y: sent.my });
@@ -757,6 +759,7 @@ async function boot() {
     if (!rally.isHosted) hud.setMessage('Connection lost', 'Reconnecting…');
   });
   net.room.onReconnect(() => {
+    net?.resync();
     netStatus.set('connected');
     if (!rally.isHosted) hud.setMessage(null);
     reportReconnection();
