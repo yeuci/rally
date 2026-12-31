@@ -45,10 +45,11 @@ import { createControls } from './controls.ts';
 import { createHud, esc } from './hud.ts';
 import type { LocalMatch } from './local.ts';
 import { applyLowFx } from './lowfx.ts';
+import { loadSurgeModels } from './models.ts';
 import { connect, type Net } from './net.ts';
 import { Predictor, shouldPredict } from './predict.ts';
 import { MatchResultView } from './result.ts';
-import { createSurgeScene } from './scene.ts';
+import { createSurgeScene, type SurgeScene } from './scene.ts';
 import { Steer } from './steer.ts';
 
 const TELEMETRY_MS = 10_000;
@@ -82,7 +83,8 @@ const loader = createBootProgress({
   veil: { root: ui.loading, bar: ui.loadingBar, label: ui.loadingLabel, detail: ui.loadingDetail },
   stages: [
     { id: 'start', label: 'Starting the game', weight: 1 },
-    { id: 'track', label: 'Building the track', weight: 2 },
+    { id: 'models', label: 'Gathering the crowds', weight: 2 },
+    { id: 'track', label: 'Building the track', weight: 1 },
     { id: 'match', label: 'Finding players', weight: 3 },
     { id: 'join', label: 'Joining the match', weight: 2 },
   ],
@@ -102,8 +104,8 @@ const { app, setMaxPixelRatio } = createApp({
 });
 if (LOWFX) applyLowFx(app);
 else if (!FIXED_GRAPHICS && !bootGraphics.clusteredLighting) app.scene.clusteredLightingEnabled = false;
-loader.stage('track');
-const scene = createSurgeScene(app, LOWFX ? { shadows: false, effects: false } : {});
+/** Made in boot(), once the models are in. */
+let scene: SurgeScene;
 const hud = createHud(() => net?.start());
 const controls = createControls(ui.canvas, ui.stick);
 const steer = new Steer();
@@ -180,7 +182,7 @@ const lifecycle = createLifecycle(rally, app, {
     if (!rally.isHosted) hud.setMessage('You left the game', 'Reload to play again');
   },
   onLowMemory: () => {
-    scene.trim();
+    scene?.trim();
     audio.close();
   },
   // The host's game menu: the match keeps running underneath, but nothing we hold keeps steering.
@@ -219,6 +221,8 @@ const MENU = {
     },
   ],
 };
+/** The latest scene settings: they can arrive before the scene is there. */
+let quality: Parameters<SurgeScene['setQuality']>[0] | null = null;
 function applySettings(s: PlayerSettings) {
   audio.volume = effectsVolume(s);
   controls.configure(stickLook(s.controls));
@@ -228,11 +232,12 @@ function applySettings(s: PlayerSettings) {
     setMaxPixelRatio(g.maxPixelRatio);
     if (rally.isHosted) rememberGraphics(s.graphics);
   }
-  scene.setQuality({
+  quality = {
     shadows: FIXED_GRAPHICS ? !LOWFX : g.shadows,
     effects: FIXED_GRAPHICS ? !LOWFX : g.effects,
     shake: s.game.screenShake !== false,
-  });
+  };
+  scene?.setQuality(quality);
 }
 const settings = bindSettings(rally, applySettings);
 const netStatus = createNetStatus(rally, { rtt: () => net?.rttMs ?? null });
@@ -456,6 +461,7 @@ function frame(dt: number) {
       n: c.p.n,
       slot: c.p.slot,
       clashing,
+      cheering: st.phase === 'over' && c.p.place === 1,
     });
     if (clashing && Math.random() < dt * 9) scene.fling(c.id, 1);
   }
@@ -494,7 +500,6 @@ function frame(dt: number) {
   results.observe(st.phase, now);
   hud.render(st, me, results.current());
 }
-app.on('update', (dt: number) => frame(dt));
 
 // --- telemetry -------------------------------------------------------------------------------------------
 function collect() {
@@ -508,7 +513,7 @@ function collect() {
     wsRttMs: net?.rttMs ?? -1,
     players: net?.state?.players?.size ?? 0,
     phase: net?.state?.phase ?? 'none',
-    drawn: scene.drawn,
+    drawn: scene?.drawn ?? 0,
     dpr: round(gd.maxPixelRatio, 2),
     width: gd.width,
     height: gd.height,
@@ -528,6 +533,12 @@ function reportReconnection() {
 const toWs = (url: string) => url.replace(/^http/, 'ws').replace(/\/+$/, '');
 
 async function boot() {
+  loader.stage('models');
+  const models = await loadSurgeModels(app, (f, bytes) => loader.progress(f, bytes));
+  loader.stage('track');
+  scene = createSurgeScene(app, models, LOWFX ? { shadows: false, effects: false } : {});
+  if (quality) scene.setQuality(quality);
+  app.on('update', (dt: number) => frame(dt));
   app.start();
   // First frame before ready(), so the track is drawn under the host's screen (bounded for hidden pages).
   await new Promise<void>((resolve) => {
@@ -726,6 +737,8 @@ if (import.meta.env.DEV) {
     settle(seconds: number) {
       for (let t = 0; t < seconds; t += 1 / 60) frame(1 / 60);
     },
-    artCamera: scene.setArtCamera,
+    get artCamera() {
+      return scene.setArtCamera;
+    },
   };
 }

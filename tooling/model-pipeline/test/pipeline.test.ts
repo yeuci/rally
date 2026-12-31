@@ -19,8 +19,10 @@ import {
   fromHalf,
   halfFloats,
   loadPack,
+  loopPoses,
   modelPack,
   objSoup,
+  posedSoups,
   rebuild,
   reduceKeys,
   resize,
@@ -30,6 +32,7 @@ import {
   texturedColors,
   toHalf,
   triangleCount,
+  type Soup,
 } from '../src/index.ts';
 
 await simplifierReady;
@@ -346,6 +349,26 @@ test('completed clips animate every bone any clip animates (rest values held), s
   assert.equal(Math.max(...idle!.listSamplers().map((s) => Math.max(...floats(s.getInput())))), 1);
   assert.ok((await new NodeIO().writeBinary(doc)).length > 0);
   assert.throws(() => clipsOnly(rig(), ['Idle'], ['Nope']), /no clip Nope/);
+});
+
+test('posedSoups(): a character frozen in poses, the same triangles in each, scaled', () => {
+  const { doc } = character(rig(), { triangles: 100, exclude: (n) => n.getName() === 'Gun', keepClips: ['Idle'] });
+  const poses = loopPoses(doc, 'Idle', 2);
+  assert.deepEqual(poses, [
+    { clip: 'Idle', t: 0 },
+    { clip: 'Idle', t: 0.5 },
+  ]);
+  const [rest, mid, end] = posedSoups(doc, [...poses, { clip: 'Idle', t: 1 }], { scale: 2 }) as [Soup, Soup, Soup];
+  assert.equal(triangleCount(rest), 2);
+  // The body stays; the head rides the hand bone from 2 up to 2.8 and 3.
+  const heights = (s: Soup) => [0, 9].map((i) => Math.round(s.positions[i + 1]! * 1000) / 1000);
+  assert.deepEqual(heights(rest), [0, 4]);
+  assert.deepEqual(heights(mid), [0, 5.6]);
+  assert.deepEqual(heights(end), [0, 6]);
+  assert.deepEqual(rest.colors, end.colors);
+  assert.deepEqual(Array.from(end.normals.slice(0, 3)), [0, 0, 1]);
+  assert.equal(rest.joints, undefined);
+  assert.throws(() => posedSoups(doc, [{ clip: 'Nope', t: 0 }]), /no clip Nope/);
 });
 
 test('staticModel(): node transforms applied, scaled, bounds; textured materials kept apart with uvs', () => {

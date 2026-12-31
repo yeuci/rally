@@ -8,7 +8,7 @@
  *   `farthestVertex()`: a point on it in a pose (its muzzle);
  *   `clipsOnly()` / `reduceKeys()` / `completeClips()`: one shared clip file (the whole body's clips completed with
  *   rest channels, so no bone keeps another clip's pose); `boneFrames()` + `halfFloats()`: clips baked into bone
- *   matrices for instanced crowds;
+ *   matrices for instanced crowds; `posedSoups()`: a character frozen in poses, a flip-book for very big crowds;
  * - `staticModel()` / `objSoup()`: props from glTF or OBJ (textured parts kept apart), `modelPack()`: many in one GLB;
  * - `bakeTexture` (character / attachment / staticModel): palette-atlas packs (each face in one flat swatch of a
  *   texture) become vertex colours too, sampled per vertex (`texturedColors`);
@@ -71,6 +71,7 @@ export {
   type BoneFrames,
   type ClipTable,
 } from './bones.ts';
+export { clipSeconds, loopPoses, posedSoups, type Pose, type PoseOptions } from './poses.ts';
 export { mtlColors, objSoup } from './obj.ts';
 export { decodePng, encodePng, resize, type Image } from './png.ts';
 export { Emitter, compactJson, kb, modelPack, type PackEntry } from './emit.ts';
