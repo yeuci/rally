@@ -50,6 +50,7 @@ pnpm --filter @rally/game-surge-server test   # the rules
 pnpm --filter @rally/game-surge test          # prediction, steering, results
 pnpm --filter @rally/game-surge test:e2e      # two players through a real game server (needs Chromium)
 pnpm --filter @rally/game-surge art           # re-render the store art
+pnpm --filter @rally/game-surge models        # rebuild client/src/models from the art-source release
 ```
 
 - **Chrome:** `http://localhost:5200/?name=Alice` and another tab with `?name=Bob`. `?private` makes a private room and
@@ -60,19 +61,31 @@ pnpm --filter @rally/game-surge art           # re-render the store art
   (a whole match on the page, no server: the store art). With `RALLY_DEV_RULES=1` on the game server,
   `window.__surge.dev({ cmd: … })` sends `bots`, `freeze`, `rules` and `place`.
 
+## Models
+
+The runners, trees, tents and campfires are CC0 models by [Quaternius](https://quaternius.com): the Ultimate
+Animated Character Pack, the Toon Shooter Game Kit and the Survival Pack. `scripts/models.ts` turns them into small
+gzipped GLBs with the shared pipeline (`tooling/model-pipeline`), about 250 KB in all. The track, gates, saws, islands
+and ring are drawn in code.
+
+Up to 880 runners are on screen, so they are not skinned on the phone: each is a **flip-book** of static poses (ten for
+the run), one instanced draw per crowd, look and pose. A runner is 300 triangles and costs what a prop costs. Hats and
+clothes are the crowd's colour, because from above that is most of what one sees; the knight in front is the leader.
+
 ## Release
 
 The room needs game server v6: deploy the server before publishing the game.
 
 ## Layout
 
-| Path                                | What                                                               |
-| ----------------------------------- | ------------------------------------------------------------------ |
-| `server/src/track.ts`               | The seeded track: gates, saws, ring pads.                          |
-| `server/src/move.ts`                | Crowd size, speed and movement (server and prediction).            |
-| `server/src/match.ts`               | Phases, gates, saws, the fight, standings, achievements.           |
-| `server/src/bots.ts`                | The bots.                                                          |
-| `client/src/scene.ts`               | Track, gates, ring, camera; runners as instanced draws per colour. |
-| `client/src/main.ts`, `hud.ts`      | Netcode wiring, input, effects, HUD.                               |
-| `client/src/predict.ts`, `steer.ts` | Prediction of your crowd; the drag slider.                         |
-| `client/src/local.ts`               | Dev only: a match without a server.                                |
+| Path                                | What                                                         |
+| ----------------------------------- | ------------------------------------------------------------ |
+| `server/src/track.ts`               | The seeded track: gates, saws, ring pads.                    |
+| `server/src/move.ts`                | Crowd size, speed and movement (server and prediction).      |
+| `server/src/match.ts`               | Phases, gates, saws, the fight, standings, achievements.     |
+| `server/src/bots.ts`                | The bots.                                                    |
+| `client/src/scene.ts`               | Track, gates, ring, camera; runners as instanced draws.      |
+| `client/src/models.ts`              | Loads `client/src/models/` (written by `scripts/models.ts`). |
+| `client/src/main.ts`, `hud.ts`      | Netcode wiring, input, effects, HUD.                         |
+| `client/src/predict.ts`, `steer.ts` | Prediction of your crowd; the drag slider.                   |
+| `client/src/local.ts`               | Dev only: a match without a server.                          |

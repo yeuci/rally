@@ -32,12 +32,21 @@ import {
   type Orb,
   type Track,
 } from '@rally/game-surge-server';
+import { MeshMerger, hexRgb, readMeshData, recolored, toLinear, type Rgb } from '@rally/game-kit';
 import { Geo, hex, shade, type RGB } from './geo.ts';
+import { MODELS, POSES, poseAt, type Models, type SceneryName } from './models.ts';
 
 /** Runners drawn per crowd at most (the number over it tells the rest). */
 const MAX_DRAWN = 110;
 const MAX_FLUNG = 70;
-const CAP = MAX_DRAWN + MAX_FLUNG;
+/** Who runs: the model, their skin, and how dark each part is of the crowd's colour. */
+const LOOKS: readonly { runner: number; skin: string; parts: Readonly<Record<string, number>> }[] = [
+  { runner: 0, skin: '#f3c9a4', parts: { Helmet: 1, Main: 0.86, Black: 0.55, Grey: 0.7 } },
+  { runner: 0, skin: '#a56f4a', parts: { Helmet: 1, Main: 0.86, Black: 0.55, Grey: 0.7 } },
+  // The one in front.
+  { runner: 1, skin: '#f3c9a4', parts: { Armor: 1, Armor_Dark: 0.6, Detail: 0.5, Red: 1.4 } },
+];
+const LEADER = 2;
 const COLORS = {
   sky: '#9adcf7',
   floor: '#f3efe6',
@@ -65,6 +74,8 @@ export interface CrowdView {
   slot: number;
   /** Touching another crowd in the fight. */
   clashing: boolean;
+  /** Won: everyone jumps for joy. */
+  cheering: boolean;
 }
 
 export interface SurgeScene {
@@ -96,6 +107,7 @@ interface Swarm {
   vb: VertexBuffer;
   data: Float32Array;
   count: number;
+  cap: number;
 }
 interface Runner {
   x: number;
@@ -121,7 +133,11 @@ interface Flung {
   age: number;
 }
 
-export function createSurgeScene(app: Application, opts: { shadows?: boolean; effects?: boolean } = {}): SurgeScene {
+export function createSurgeScene(
+  app: Application,
+  models: Models,
+  opts: { shadows?: boolean; effects?: boolean } = {},
+): SurgeScene {
   const device = app.graphicsDevice;
   let effects = opts.effects ?? true;
   let shaking = true;
@@ -183,6 +199,62 @@ export function createSurgeScene(app: Application, opts: { shadows?: boolean; ef
     return e;
   };
 
+  /** The packs' vertex colours are linear, unlike Geo's. */
+  const modelMat = new StandardMaterial();
+  modelMat.diffuseVertexColor = true;
+  modelMat.useMetalness = false;
+  modelMat.specular = new Color(0.04, 0.04, 0.04);
+  modelMat.gloss = 0.2;
+  modelMat.update();
+
+  /** Rocks out of the water on both sides, with trees and the odd camp on them. */
+  function islands(g: Geo) {
+    const data = Object.fromEntries(
+      Object.entries(models.scenery).map(([name, mesh]) => [name, readMeshData(mesh)]),
+    ) as Record<SceneryName, ReturnType<typeof readMeshData>>;
+    const all = new MeshMerger();
+    const at = new Mat4();
+    const put = (name: SceneryName, x: number, h: number, y: number, turn: number, size: number) => {
+      at.setTRS(new Vec3(x, h, -y), new Quat().setFromEulerAngles(0, turn, 0), new Vec3(size, size, size));
+      all.add(data[name], at);
+    };
+    // The same islands every time: a small repeatable shuffle.
+    let seed = 11;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const trees = ['Tree_1', 'Tree_2', 'Tree_3', 'Tree_4'] as const;
+    for (let i = 0; i * 15 < TRACK_LENGTH + 60; i++) {
+      for (const side of [-1, 1]) {
+        const y = -8 + i * 15 + side * 3.5 + rnd() * 4;
+        const past = y > TRACK_LENGTH - 6;
+        const r = 3 + rnd() * 1.6;
+        const x = side * ((past ? RING_RADIUS + 7 : TRACK_HALF + 5) + r + rnd() * 4);
+        const top = -3.4 + rnd() * 1.4;
+        g.color(hex('#b98f6a')).prism(x, -y, -7.2, top - 0.5, r * 0.78, r, 9, { phase: rnd() * 3 });
+        g.color(hex('#f1dcae')).prism(x, -y, -7.2, -6.75, r * 1.35, r * 1.2, 14, { top: true });
+        g.color(hex('#8fce5e')).prism(x, -y, top - 0.5, top, r * 1.05, r * 0.98, 12, { top: true });
+        const camp = i % 4 === (side > 0 ? 1 : 3);
+        if (camp) {
+          put('Tent', x + side * 0.4, top, y + 0.8, 180 + side * 30, 0.19);
+          put('Bonfire_Fire', x - side * 1.1, top, y - 1.2, 40, 0.38);
+        }
+        const count = camp ? 1 : 2 + Math.floor(rnd() * 2);
+        for (let k = 0; k < count; k++) {
+          const a = (k / count) * 6.28 + rnd() * 1.4 + (camp ? 1.2 : 0);
+          const d = r * (0.42 + rnd() * 0.3);
+          put(
+            trees[Math.floor(rnd() * 4)]!,
+            x + Math.cos(a) * d,
+            top - 0.1,
+            y + Math.sin(a) * d,
+            rnd() * 360,
+            0.5 + rnd() * 0.28,
+          );
+        }
+      }
+    }
+    add(all.build(device), undefined, false, modelMat);
+  }
+
   // --- the static world: water, track, ring ---------------------------------------------------------------
   {
     const g = new Geo();
@@ -226,6 +298,7 @@ export function createSurgeScene(app: Application, opts: { shadows?: boolean; ef
       g.color(floor).prism(px, z(RING_Y + py), -0.1, 1.5, 0.42, 0.36, 8, {});
       g.color(hex(PALETTE[i % PALETTE.length]!)).prism(px, z(RING_Y + py), 1.5, 2, 0.5, 0.2, 8, {});
     }
+    islands(g);
     add(g.build(device), undefined, false);
   }
   const plain = (c: string, k = 0) => {
@@ -340,54 +413,40 @@ export function createSurgeScene(app: Application, opts: { shadows?: boolean; ef
   let padKey = '';
   let pads: { e: Entity; id: number; s: number; on: boolean }[] = [];
 
-  // --- runners: two poses, one instanced draw per colour and pose ---------------------------------------------
+  // --- runners: flip-books; one instanced draw per colour, look and pose that is on screen ----------------------
   const format = VertexFormat.getDefaultInstancingFormat(device);
-  /** A stubby runner, white with shaded parts: the material's colour is the crowd's. */
-  const runnerMesh = (step: number): Mesh => {
-    const g = new Geo();
-    const white: RGB = [255, 255, 255];
-    const limb = (x: number, y: number, z: number, ex: number, len: number, r: number, k: number) => {
-      g.push(x, y, z, ex, 0, 0)
-        .color(shade(white, k))
-        .prism(0, 0, -len, 0, r * 0.85, r, 5, {})
-        .pop();
-    };
-    g.color(white).prism(0, 0, 0.3, 0.62, 0.13, 0.19, 7, {});
-    g.color(shade(white, 0.92)).prism(0, 0, 0.62, 0.68, 0.19, 0.08, 7, {});
-    g.color(white).prism(0, 0, 0.68, 0.78, 0.1, 0.165, 8, {}).prism(0, 0, 0.78, 0.92, 0.165, 0.15, 8, {});
-    g.prism(0, 0, 0.92, 1, 0.15, 0.06, 8, {});
-    limb(-0.08, 0.34, 0, 42 * step, 0.34, 0.07, 0.8);
-    limb(0.08, 0.34, 0, -42 * step, 0.34, 0.07, 0.8);
-    limb(-0.21, 0.6, 0, -50 * step, 0.27, 0.055, 0.88);
-    limb(0.21, 0.6, 0, 50 * step, 0.27, 0.055, 0.88);
-    const mesh = g.build(device)!;
+  const runnerMat = modelMat.clone();
+  // A little light of their own, so a crowd keeps its colour in its own shade.
+  runnerMat.emissive = new Color(0.14, 0.14, 0.14);
+  runnerMat.emissiveVertexColor = true;
+  runnerMat.update();
+  /** By slot, then look and pose; made when a runner first needs it. */
+  const swarms: (Swarm | undefined)[][] = PALETTE.map(() => []);
+  function swarmOf(slot: number, look: number, pose: number): Swarm {
+    const row = swarms[slot]!;
+    const key = look * POSES + pose;
+    let w = row[key];
+    if (w) return w;
+    const { runner, skin, parts } = LOOKS[look]!;
+    const { colors, first } = MODELS.runners[runner]!;
+    const crowd = hexRgb(PALETTE[slot]!);
+    const dress: Record<string, Rgb> = { Skin: toLinear(hexRgb(skin)) };
+    for (const [part, k] of Object.entries(parts)) dress[part] = toLinear(shade(crowd, k) as Rgb);
+    const mesh = recolored(app, models.poses[first + pose]!, colors, dress);
     mesh.incRefCount();
-    return mesh;
-  };
-  const poses = [runnerMesh(1), runnerMesh(-1)];
-  const swarms: Swarm[][] = PALETTE.map((c) => {
-    const m = new StandardMaterial();
-    m.diffuse = lin(c);
-    m.emissive = lin(c, 0.12);
-    m.diffuseVertexColor = true;
-    m.useMetalness = false;
-    m.specular = new Color(0.08, 0.08, 0.08);
-    m.gloss = 0.3;
-    m.update();
-    return poses.map((mesh) => {
-      const data = new Float32Array(CAP * 16);
-      const vb = new VertexBuffer(device, format, CAP, { usage: BUFFER_DYNAMIC, data: data.buffer });
-      const mi = new MeshInstance(mesh, m);
-      mi.setInstancing(vb, false);
-      mi.instancingCount = 0;
-      // The mesh's own bounds say nothing about where its instances are.
-      mi.cull = false;
-      const e = new Entity('runners');
-      e.addComponent('render', { meshInstances: [mi], castShadows: true, receiveShadows: true });
-      app.root.addChild(e);
-      return { mi, vb, data, count: 0 };
-    });
-  });
+    const cap = MAX_DRAWN;
+    const data = new Float32Array(cap * 16);
+    const vb = new VertexBuffer(device, format, cap, { usage: BUFFER_DYNAMIC, data: data.buffer });
+    const mi = new MeshInstance(mesh, runnerMat);
+    mi.setInstancing(vb, false);
+    mi.instancingCount = 0;
+    // The mesh's own bounds say nothing about where its instances are.
+    mi.cull = false;
+    const e = new Entity('runners');
+    e.addComponent('render', { meshInstances: [mi], castShadows: true, receiveShadows: true });
+    app.root.addChild(e);
+    return (row[key] = w = { mi, vb, data, count: 0, cap });
+  }
   const packs = new Map<string, Pack>();
   const flung: Flung[] = [];
   let drawn = 0;
@@ -398,6 +457,7 @@ export function createSurgeScene(app: Application, opts: { shadows?: boolean; ef
   const scl = new Vec3();
   function put(
     slot: number,
+    look: number,
     pose: number,
     x: number,
     h: number,
@@ -407,8 +467,8 @@ export function createSurgeScene(app: Application, opts: { shadows?: boolean; ef
     ez: number,
     s: number,
   ) {
-    const w = swarms[slot % swarms.length]![pose]!;
-    if (w.count >= CAP) return;
+    const w = swarmOf(slot % swarms.length, look, pose);
+    if (w.count >= w.cap) return;
     q.setFromEulerAngles(ex, ey, ez);
     m4.setTRS(pos.set(x, h, -y), q, scl.set(s, s, s));
     w.data.set(m4.data, w.count * 16);
@@ -489,7 +549,12 @@ export function createSurgeScene(app: Application, opts: { shadows?: boolean; ef
     },
     setCrowd(id, v) {
       let p = packs.get(id);
-      if (!p) packs.set(id, (p = { v, runners: [], facing: 0, seen: false }));
+      if (!p) {
+        packs.set(id, (p = { v, runners: [], facing: 0, seen: false }));
+        // Their colours for the race are mixed now, on the start line, not in the first steps of the run.
+        for (let look = 0; look < LOOKS.length; look++)
+          for (let i = 0; i < MODELS.clips.Run.count; i++) swarmOf(v.slot % swarms.length, look, i);
+      }
       // A new match puts everyone back on the line: the runners go along instead of streaming across the map.
       if (p.seen && Math.hypot(v.x - p.v.x, v.y - p.v.y) > 12) {
         for (const r of p.runners) {
@@ -587,7 +652,7 @@ export function createSurgeScene(app: Application, opts: { shadows?: boolean; ef
 
       // Runners: each heads for its place in a sunflower pattern round the crowd's middle, a little late.
       drawn = 0;
-      for (const w of swarms) for (const s of w) s.count = 0;
+      for (const w of swarms) for (const s of w) if (s) s.count = 0;
       for (const p of packs.values()) {
         const { v, runners } = p;
         const want = Math.min(MAX_DRAWN, v.n);
@@ -619,12 +684,24 @@ export function createSurgeScene(app: Application, opts: { shadows?: boolean; ef
           r.x += (tx - r.x) * k;
           r.y += (ty - r.y) * k;
           r.s = Math.min(1, r.s + dt * 5);
-          const beat = time * 9 + i * 0.9;
-          const moving = speed > 0.6 || v.clashing;
-          const hop = moving ? Math.abs(Math.sin(beat)) * 0.14 : Math.abs(Math.sin(time * 3 + i)) * 0.03;
-          const pose = moving ? (Math.sin(beat * 2 + 0.6) > 0 ? 1 : 0) : 0;
-          const size = (i === 0 ? 1.05 : 0.86) * (r.s < 1 ? 0.3 + r.s * 0.9 - Math.max(0, r.s - 0.8) : 1);
-          put(v.slot, pose, r.x, hop, r.y, moving ? -9 : 0, deg, 0, size);
+          // Nobody in step: a crowd, not a parade.
+          const phase = i * 0.377;
+          const clip = v.cheering ? 'Victory' : v.clashing ? 'Punch' : speed > 0.6 ? 'Run' : 'Idle';
+          const pose = poseAt(clip, phase + time * (clip === 'Run' ? 1.5 : clip === 'Punch' ? 1.9 : 0.75));
+          const bob = clip === 'Idle' ? Math.abs(Math.sin(time * 3 + i)) * 0.03 : 0;
+          const size = (i === 0 ? 1.25 : 0.94) * (r.s < 1 ? 0.3 + r.s * 0.9 - Math.max(0, r.s - 0.8) : 1);
+          put(
+            v.slot,
+            i === 0 ? LEADER : i % LEADER,
+            pose,
+            r.x,
+            bob,
+            r.y,
+            0,
+            deg + (clip === 'Run' ? 0 : Math.sin(i * 12.9) * 50),
+            0,
+            size,
+          );
         }
       }
       for (let i = flung.length - 1; i >= 0; i--) {
@@ -635,10 +712,24 @@ export function createSurgeScene(app: Application, opts: { shadows?: boolean; ef
         f.y += f.vy * dt;
         f.h += f.vh * dt;
         if (f.age > 0.95) flung.splice(i, 1);
-        else put(f.slot, 0, f.x, f.h, f.y, f.age * f.spin, f.age * 200, 0, 1 - f.age * 0.7);
+        else
+          put(
+            f.slot,
+            i % LEADER,
+            poseAt('Run', i * 0.3),
+            f.x,
+            f.h,
+            f.y,
+            f.age * f.spin,
+            f.age * 200,
+            0,
+            1 - f.age * 0.7,
+          );
       }
       for (const w of swarms) {
         for (const s of w) {
+          if (!s) continue;
+          s.mi.visible = s.count > 0;
           s.mi.instancingCount = s.count;
           if (s.count) s.vb.setData(s.data.buffer as ArrayBuffer);
         }
