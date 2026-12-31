@@ -67,8 +67,8 @@ button {
   position: absolute;
   left: 0;
   top: 0;
-  width: 64px;
-  margin-left: -32px;
+  width: var(--tag-width, 64px);
+  margin-left: calc(var(--tag-width, 64px) / -2);
   text-align: center;
   line-height: 1.15;
   font-size: 12px;

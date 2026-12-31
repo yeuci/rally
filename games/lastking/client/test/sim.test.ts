@@ -160,6 +160,31 @@ test('lava finishes a king, a few drops only singe, and water over your own king
   assert.equal(saved.players[0]!.alive, true);
 });
 
+test('between turns the vaults of the living are swept: nothing deadly is left lying beside a king', () => {
+  let swept = 0;
+  for (let seed = 0; seed < 6; seed++) {
+    const sim = new KingSim(bots(4, 'easy'), seed * 97 + 5);
+    let before = sim.phase;
+    for (let i = 0; i < 60 * 400 && !sim.finished; i++) {
+      sim.advance(1 / 60);
+      if (before === 'flow' && sim.phase === 'aim') {
+        for (const p of sim.players) {
+          if (!p.alive) continue;
+          swept++;
+          for (let y = 0; y < GATE_Y; y++) {
+            for (let x = p.index * PITCH + 1; x < (p.index + 1) * PITCH; x++) {
+              const c = sim.board.at(x, y);
+              assert.ok(c !== LAVA && c !== WATER && c !== STONE && c !== GOLD, `king ${p.index}: ${c} at ${x},${y}`);
+            }
+          }
+        }
+      }
+      before = sim.phase;
+    }
+  }
+  assert.ok(swept > 50, `${swept} vaults looked at`);
+});
+
 test('the helmet takes the first boulder, the second is the end', () => {
   const sim = new KingSim(people(3), 3);
   const drop = () => {

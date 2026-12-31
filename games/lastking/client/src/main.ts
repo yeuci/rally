@@ -282,7 +282,7 @@ function showSetup() {
 
 function startMatch() {
   gameOverToken++;
-  sim = new KingSim(toSeats(seats), (save.data.played * 7919 + 101) >>> 0);
+  sim = new KingSim(toSeats(seats), (Date.now() ^ (save.data.played * 7919)) >>> 0);
   playing = true;
   choose(null);
   ui.setup.hidden = true;
@@ -338,6 +338,12 @@ function renderHud() {
   const left = Math.max(0, sim.turnLeft / sim.turnSeconds);
   ui.timer.style.transform = `scaleX(${left.toFixed(3)})`;
   ui.timer.parentElement!.classList.toggle('hurry', left < 0.3 && p.kind === 'human');
+  // Six kings on a narrow phone stand closer than a tag is wide.
+  scene.tag(0, anchor);
+  const first = anchor.x;
+  scene.tag(1, anchor);
+  const width = `${Math.min(64, Math.floor(Math.abs(anchor.x - first)) - 3)}px`;
+  if (width !== tagWidth) ui.tags.style.setProperty('--tag-width', (tagWidth = width));
   for (const el of ui.tags.children as HTMLCollectionOf<HTMLElement>) {
     const k = Number(el.dataset.k);
     const king = sim.players[k]!;
@@ -351,6 +357,7 @@ function renderHud() {
   }
 }
 
+let tagWidth = '';
 let lastHiss = 0;
 let lastClink = 0;
 function onEvent(e: SimEvent) {

@@ -43,6 +43,7 @@ In the Rally app, with the dev server running on a PC the phone can reach: Profi
 - **Water** turns lava to stone, one cell for one.
 - **Boulders** push loose stuff aside. A king's helmet takes the first one; the second is the end.
 - **Gold** that falls to a king is theirs.
+- **The last ones together:** when no king survives a flow, whoever lasted longest in it wins, then the richer one.
 - **Turns** last 12 s. When the time runs out, a pin is pulled for you.
 - **No pins left:** every gate opens at once. If more than one king survives, a new contraption with more lava drops in.
 

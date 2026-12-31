@@ -202,6 +202,16 @@ export class Board {
     for (let x = k * PITCH + 1; x < (k + 1) * PITCH; x++) this.set(x, GATE_Y, WALL);
   }
 
+  /** Take away what lies loose in king `k`'s vault. */
+  sweep(k: number) {
+    for (let y = 0; y < GATE_Y; y++) {
+      for (let x = k * PITCH + 1; x < (k + 1) * PITCH; x++) {
+        const c = this.cell[y * this.w + x]!;
+        if (c === LAVA || c === WATER || c === GOLD || c === STONE) this.set(x, y, EMPTY);
+      }
+    }
+  }
+
   /** Cells of anything resting in king `k`'s gate chamber, by kind. */
   gateLoad(k: number): { lava: number; water: number; gold: number; boulder: number; total: number } {
     const out = { lava: 0, water: 0, gold: 0, boulder: 0, total: 0 };
@@ -775,6 +785,7 @@ export class KingSim {
       if (!p.alive) continue;
       // Singes heal between turns; the vault is swept and the gate goes back in.
       p.burns = 0;
+      this.board.sweep(p.index);
       if (this.board.gateOpen[p.index]) this.board.closeGate(p.index);
     }
     const alive = this.alive;
