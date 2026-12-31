@@ -139,6 +139,15 @@
         "../scripts/**"
       ]
     },
+    "@rally/game-nap#typecheck": {
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "../scripts/**"
+      ]
+    },
     "@rally/game-surge#lint": {
       "inputs": [
         "$TURBO_DEFAULT$",
@@ -152,6 +161,12 @@
       ]
     },
     "@rally/game-keep#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "../scripts/**"
+      ]
+    },
+    "@rally/game-nap#lint": {
       "inputs": [
         "$TURBO_DEFAULT$",
         "../scripts/**"

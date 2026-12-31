@@ -10,5 +10,6 @@
  * - 6: the `surge` room (games/surge `server.minVersion` 6).
  * - 7: the `outnumber` room (games/outnumber `server.minVersion` 7).
  * - 8: the `keep` room (games/keep `server.minVersion` 8).
+ * - 9: the `nap` room (games/nap `server.minVersion` 9).
  */
-export const SERVER_VERSION = 8;
+export const SERVER_VERSION = 9;

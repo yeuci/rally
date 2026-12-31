@@ -44,6 +44,7 @@ export const DEV_GAME_PRESETS: readonly DevGamePreset[] = [
   { id: 'surge', title: 'Crowd Surge', port: 5200, room: 'surge', orientation: 'portrait' },
   { id: 'outnumber', title: 'Outnumber', port: 5201, room: 'outnumber', orientation: 'portrait' },
   { id: 'keep', title: 'Hold the Keep', port: 5202, room: 'keep', orientation: 'portrait' },
+  { id: 'nap', title: 'Do Not Disturb', port: 5203, room: 'nap', orientation: 'portrait' },
 ];
 
 /** The room types the presets use, for the launcher's error message. */

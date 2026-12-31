@@ -11,6 +11,7 @@ The single Colyseus deployment (architecture §6). One Room class per game, regi
 | `surge`     | `rooms/SurgeRoom.ts`     | games/surge (rules in `@rally/game-surge-server`; server v6, 2–8 p)         |
 | `outnumber` | `rooms/OutnumberRoom.ts` | games/outnumber (rules in `@rally/game-outnumber-server`; server v7, 2–8 p) |
 | `keep`      | `rooms/KeepRoom.ts`      | games/keep (rules in `@rally/game-keep-server`; server v8, 1–4 p)           |
+| `nap`       | `rooms/NapRoom.ts`       | games/nap (rules in `@rally/game-nap-server`; server v9, 2–8 p)             |
 
 ```bash
 pnpm dev:server                          # tsx watch src/dev.ts (NODE_ENV=development), http://localhost:2567
@@ -227,6 +228,12 @@ player's place and number.
 `winnerUserId: null`, `leaderboardScores` `{ score }` (the party's score, a best board) for every signed-in player, and
 `leaderboardDeltas` `{ dawns }` (a `total` board) when the keep still stands at dawn; six achievement keys. Its dev
 message (dev rules only) sets rules, coins, the wave, the keep, a hero's place, and spawns or clears enemies.
+
+**Do Not Disturb** (`SERVER_VERSION` 9 adds the room; `server.minVersion` 9) reports `leaderboardDeltas` `{ wins }` (a
+`total` board) for a signed-in winner and `leaderboardScores` `{ score }` (a best board) for signed-in players who were
+there from the first round; six achievement keys. A shared first place has no winner. The room runs the physics of every
+board, but sends only the lines and a seed; pages replay them. Its dev message (dev rules only) sets rules, the bots
+and the time left in a phase.
 
 Tests: every room test file shares one booted server in one mocha process (`test/server.ts`). Fake timers
 (`mock.timers`) replace the global setTimeout/clearTimeout that Node's bundled undici (the SDK's `fetch` and
