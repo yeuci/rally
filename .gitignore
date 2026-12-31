@@ -46,3 +46,6 @@ pnpm-debug.*
 
 # publish-game --dry-run output
 publish-plan.json
+
+# Python caches (tooling/clay, sculpting scripts)
+__pycache__/
