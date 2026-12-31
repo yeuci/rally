@@ -102,6 +102,7 @@ export function createHud(onStart: () => void): Hud {
       }
 
       const mine = state.players.get(me);
+      banner.classList.toggle('results', state.phase === 'over');
       start.hidden = !(state.phase === 'waiting' && state.isPrivate) || override !== null;
       start.disabled = players.length < 2;
       if (override) return show(override.title, override.sub);
