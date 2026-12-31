@@ -1,7 +1,7 @@
 import type { Geo, RGB } from './geo.ts';
-import { hex, mix, shade } from './geo.ts';
+import { hex, shade } from './geo.ts';
 
-/** Every shape of the game, built from vertex-coloured primitives. Creatures look along +x and stand on y = 0. */
+/** Every shape of the game, built from vertex-coloured primitives. They look along +x and stand on y = 0. */
 
 const WHITE: RGB = [255, 255, 255];
 const STONE = hex('#b9b4ad'),
@@ -9,186 +9,71 @@ const STONE = hex('#b9b4ad'),
   WOOD = hex('#a8713f'),
   WOOD_DARK = hex('#7d5230'),
   STEEL = hex('#cfd6e2'),
-  DARK: RGB = [38, 34, 50],
   GOLD = hex('#ffcb3d');
 
-/** A bean of radius 1 and height 1.9, lathed with smooth normals. */
-export function bean(g: Geo, color: RGB, squash = 1): void {
-  const profile = [
-    [0.12, 0.45],
-    [0.26, 0.76],
-    [0.5, 0.93],
-    [0.8, 0.99],
-    [1.12, 0.95],
-    [1.42, 0.82],
-    [1.66, 0.6],
-    [1.83, 0.32],
-    [1.9, 0.001],
-  ] as const;
-  const SIDES = 16;
-  const rows = profile.map(([y, r], k) => {
-    const a = profile[Math.max(0, k - 1)]!,
-      b = profile[Math.min(profile.length - 1, k + 1)]!;
-    const dy = b[0] - a[0],
-      dr = b[1] - a[1];
-    const l = Math.hypot(dy, dr);
-    g.color(mix(shade(color, 0.75), color, Math.min(1, y)));
-    let first = 0;
-    for (let i = 0; i <= SIDES; i++) {
-      const t = (i / SIDES) * Math.PI * 2;
-      const c = Math.cos(t),
-        s = Math.sin(t);
-      const v = g.vert(c * r, y * squash, s * r, (c * dy) / l, -dr / l, (s * dy) / l);
-      if (i === 0) first = v;
-    }
-    return first;
-  });
-  for (let k = 0; k + 1 < rows.length; k++) {
-    for (let i = 0; i < SIDES; i++) {
-      const a = rows[k]! + i,
-        b = rows[k + 1]! + i;
-      g.tri3(a, b + 1, a + 1).tri3(a, b, b + 1);
+/** The battering ram, in two steps of its swing. Its crew is drawn with the horde. */
+export function ram(g: Geo, step: number): void {
+  // Ram: a log on wheels under a hide roof.
+  g.color(WOOD).box(-0.75, 0.32, -0.45, 0.6, 0.46, 0.45);
+  for (const x of [-0.45, 0.4]) {
+    for (const z of [-0.52, 0.52]) {
+      g.push(x, 0.27, z).color(WOOD_DARK).ringZ(0, 0, -0.06, 0.06, 0.05, 0.27, 12).discZ(0, 0, 0.065, 0.27, 12);
+      g.push(0, 0, 0, 0, 180, 0).discZ(0, 0, 0.065, 0.27, 12).pop().pop();
     }
   }
+  g.push(0.1 + step * 0.16, 0.78, 0, 0, 0, -90)
+    .color(WOOD_DARK)
+    .prism(0, 0, -0.85, 0.75, 0.2, 0.2, 9, { bottom: true });
+  g.color(shade(STEEL, 0.6)).prism(0, 0, 0.75, 1.1, 0.27, 0.2, 9, { top: true }).pop();
+  const hide = hex('#c4553f');
+  g.color(hide);
+  g.quad(-0.8, 1.02, 0.62, 0.5, 1.02, 0.62, 0.5, 1.6, 0, -0.8, 1.6, 0);
+  g.color(shade(hide, 0.85)).quad(0.5, 1.02, -0.62, -0.8, 1.02, -0.62, -0.8, 1.6, 0, 0.5, 1.6, 0);
+  g.color(shade(hide, 0.7))
+    .tri(0.5, 1.02, 0.62, 0.5, 1.02, -0.62, 0.5, 1.6, 0)
+    .tri(-0.8, 1.02, -0.62, -0.8, 1.02, 0.62, -0.8, 1.6, 0);
+  for (const x of [-0.7, 0.42])
+    for (const z of [-0.5, 0.5]) g.color(WOOD_DARK).prism(x, z, 0.4, 1.12, 0.05, 0.05, 5, {});
 }
 
-function eyes(g: Geo, y: number, size: number, white: RGB = WHITE): void {
-  for (const s of [-1, 1]) {
-    g.push(0.62, y, s * 0.36, -26, 90 - s * 14, 0, size);
-    g.color(white).discZ(0, 0, 0.32, 0.27, 12).color(DARK).discZ(0, -0.02, 0.34, 0.14, 10).pop();
+/** The heroes' bow: upright, the grip at the origin, shooting along +x. */
+export function bow(g: Geo): void {
+  const at = (i: number): [number, number] => {
+    const a = (i / 4) * 1.2;
+    return [Math.cos(a) * 0.75 - 0.75, Math.sin(a) * 1.05];
+  };
+  for (let i = -4; i < 4; i++) {
+    const [x0, y0] = at(i),
+      [x1, y1] = at(i + 1);
+    const w = 0.07,
+      t = 0.13;
+    g.color(i === -1 || i === 0 ? GOLD : WOOD_DARK);
+    g.quad(x0, y0, w, x0 + t, y0, w, x1 + t, y1, w, x1, y1, w);
+    g.quad(x0 + t, y0, -w, x0, y0, -w, x1, y1, -w, x1 + t, y1, -w);
+    g.quad(x0 + t, y0, w, x0 + t, y0, -w, x1 + t, y1, -w, x1 + t, y1, w);
+    g.quad(x0, y0, -w, x0, y0, w, x1, y1, w, x1, y1, -w);
   }
-}
-function feet(g: Geo, color: RGB, step: number): void {
-  for (const s of [-1, 1]) {
-    g.color(color).prism(s * step * 0.4, s * 0.42, 0, 0.3, 0.3, 0.26, 8, { top: true });
-  }
-}
-const horn = (g: Geo, x: number, y: number, z: number, tilt: number, len: number) =>
-  g.push(x, y, z, tilt, 0, 0).color([245, 236, 214]).prism(0, 0, 0, len, 0.16, 0.02, 6, {}).pop();
-
-/** Enemies by kind (constants.ts), at their real size, in two steps of a walk. */
-export function enemy(g: Geo, kind: number, step: number): void {
-  if (kind === 0) {
-    // Grunt: green, iron pot on its head, a club.
-    g.push(0, 0, 0, 0, 0, 0, 0.42);
-    bean(g, hex('#7fc25a'));
-    eyes(g, 1.18, 1);
-    feet(g, hex('#4d7d36'), step);
-    g.color(shade(STEEL, 0.72))
-      .prism(0, 0, 1.5, 1.72, 0.92, 0.8, 12, {})
-      .prism(0, 0, 1.72, 2.05, 0.8, 0.3, 12, { top: true });
-    g.push(0.35, 0.8, 1.05, 0, 0, -30 + step * 10)
-      .color(WOOD)
-      .prism(0, 0, 0, 1.3, 0.1, 0.24, 7, { top: true })
-      .pop();
-    g.pop();
-  } else if (kind === 1) {
-    // Imp: small, red, horned, always leaning into the run.
-    g.push(0, 0.05, 0, 0, 0, -10, 0.32);
-    bean(g, hex('#ff6a5e'));
-    eyes(g, 1.25, 1.15, [255, 236, 130]);
-    feet(g, hex('#a83a3a'), step * 1.4);
-    horn(g, 0, 1.6, 0.5, 28, 0.7);
-    horn(g, 0, 1.6, -0.5, -28, 0.7);
-    g.pop();
-  } else if (kind === 2) {
-    // Brute: broad, violet, spiked shoulders.
-    g.push(0, 0, 0, 0, 0, 0, 0.62);
-    bean(g, hex('#9a76d9'), 1.12);
-    eyes(g, 1.5, 0.8);
-    feet(g, hex('#5f4596'), step);
-    for (const s of [-1, 1]) {
-      g.color(shade(STEEL, 0.62)).prism(0, s * 0.92, 1.15, 1.55, 0.36, 0.12, 8, { top: true });
-      horn(g, 0, 1.45, s * 0.95, s * 20, 0.45);
-      g.color(hex('#8562c4')).prism(0.3 + s * step * 0.25, s * 1.08, 0.45, 1.05, 0.26, 0.24, 8, {
-        top: true,
-        bottom: true,
-      });
-    }
-    g.pop();
-  } else if (kind === 3) {
-    // Ram: a log on wheels under a hide roof.
-    g.color(WOOD).box(-0.75, 0.32, -0.45, 0.6, 0.46, 0.45);
-    for (const x of [-0.45, 0.4]) {
-      for (const z of [-0.52, 0.52]) {
-        g.push(x, 0.27, z).color(WOOD_DARK).ringZ(0, 0, -0.06, 0.06, 0.05, 0.27, 12).discZ(0, 0, 0.065, 0.27, 12);
-        g.push(0, 0, 0, 0, 180, 0).discZ(0, 0, 0.065, 0.27, 12).pop().pop();
-      }
-    }
-    g.push(0.1 + step * 0.16, 0.78, 0, 0, 0, -90)
-      .color(WOOD_DARK)
-      .prism(0, 0, -0.85, 0.75, 0.2, 0.2, 9, { bottom: true });
-    g.color(shade(STEEL, 0.6)).prism(0, 0, 0.75, 1.1, 0.27, 0.2, 9, { top: true }).pop();
-    const hide = hex('#c4553f');
-    g.color(hide);
-    g.quad(-0.8, 1.02, 0.62, 0.5, 1.02, 0.62, 0.5, 1.6, 0, -0.8, 1.6, 0);
-    g.color(shade(hide, 0.85)).quad(0.5, 1.02, -0.62, -0.8, 1.02, -0.62, -0.8, 1.6, 0, 0.5, 1.6, 0);
-    g.color(shade(hide, 0.7))
-      .tri(0.5, 1.02, 0.62, 0.5, 1.02, -0.62, 0.5, 1.6, 0)
-      .tri(-0.8, 1.02, -0.62, -0.8, 1.02, 0.62, -0.8, 1.6, 0);
-    for (const x of [-0.7, 0.42])
-      for (const z of [-0.5, 0.5]) g.color(WOOD_DARK).prism(x, z, 0.4, 1.12, 0.05, 0.05, 5, {});
-  } else {
-    // Ogre: huge, one eye, a crown of its own.
-    g.push(0, 0, 0, 0, 0, 0, 1.12);
-    bean(g, hex('#e0a24a'), 1.15);
-    g.push(0.62, 1.52, 0, -26, 90, 0)
-      .color(WHITE)
-      .discZ(0, 0, 0.36, 0.36, 18)
-      .color(DARK)
-      .discZ(0, -0.03, 0.38, 0.19, 14)
-      .pop();
-    g.push(0.9, 0.95, 0, -8, 90, 0).color([92, 30, 34]).box(-0.34, -0.1, 0.05, 0.34, 0.1, 0.13).color(WHITE);
-    g.box(-0.24, -0.02, 0.1, -0.1, 0.16, 0.15).box(0.1, -0.02, 0.1, 0.24, 0.16, 0.15).pop();
-    feet(g, hex('#96622a'), step);
-    g.color(GOLD).prism(0, 0, 1.92, 2.12, 0.55, 0.6, 10, {});
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * Math.PI * 2;
-      g.prism(Math.cos(a) * 0.52, Math.sin(a) * 0.52, 2.08, 2.42, 0.13, 0.02, 5, {});
-    }
-    g.push(0.4, 0.95, 1.12, 0, 0, -34 + step * 9)
-      .color(WOOD_DARK)
-      .prism(0, 0, -0.2, 1.7, 0.12, 0.34, 8, { top: true, bottom: true });
-    for (let i = 0; i < 4; i++)
-      g.push(0, 1.1 + i * 0.16, 0, 0, i * 90, 90)
-        .color(STEEL)
-        .prism(0, 0, 0.24, 0.48, 0.07, 0.01, 5, {})
-        .pop();
-    g.pop().pop();
-  }
+  const [sx, sy] = at(4);
+  g.color(WHITE).box(sx - 0.015, -sy, -0.015, sx + 0.015, sy, 0.015);
 }
 
-/** A hero in their colour: helmet, plume, cape and a bow at the ready. */
-export function hero(g: Geo, color: string): void {
-  const c = hex(color);
-  g.push(0, 0, 0, 0, 0, 0, 0.45);
-  bean(g, hex('#ffd9b8'));
-  g.color(c)
-    .prism(0, 0, 0.2, 0.62, 0.86, 1.04, 16, { smooth: true })
-    .prism(0, 0, 0.62, 0.95, 1.04, 1.0, 16, { smooth: true });
-  eyes(g, 1.2, 0.95);
-  g.color(STEEL)
-    .prism(0, 0, 1.45, 1.66, 0.96, 0.9, 14, { smooth: true })
-    .prism(0, 0, 1.66, 2.1, 0.9, 0.34, 14, { smooth: true, top: true });
-  g.color(c).push(-0.15, 2.05, 0, 0, 0, 18).prism(0, 0, 0, 0.62, 0.13, 0.28, 7, { top: true }).pop();
-  // Cape, hanging behind.
-  const cape = shade(c, 0.82);
-  g.color(cape).quad(-0.86, 1.3, -0.6, -0.86, 1.3, 0.6, -1.35, 0.15, 0.85, -1.35, 0.15, -0.85);
-  g.color(shade(c, 0.7)).quad(-0.86, 1.3, 0.6, -0.86, 1.3, -0.6, -1.35, 0.15, -0.85, -1.35, 0.15, 0.85);
-  // The bow: an arc of short pieces in front of the right hand, and its string.
-  g.push(0.85, 0.85, 0.75).color(WOOD_DARK);
-  for (let i = -3; i < 3; i++) {
-    const a0 = (i / 3) * 1.15,
-      a1 = ((i + 1) / 3) * 1.15;
-    const x0 = Math.cos(a0) * 0.8 - 0.5,
-      y0 = Math.sin(a0) * 0.95,
-      x1 = Math.cos(a1) * 0.8 - 0.5,
-      y1 = Math.sin(a1) * 0.95;
-    g.quad(x0, y0, 0.07, x0 + 0.13, y0, 0.07, x1 + 0.13, y1, 0.07, x1, y1, 0.07);
-    g.quad(x0 + 0.13, y0, -0.07, x0, y0, -0.07, x1, y1, -0.07, x1 + 0.13, y1, -0.07);
-    g.quad(x0 + 0.13, y0, 0.07, x0 + 0.13, y0, -0.07, x1 + 0.13, y1, -0.07, x1 + 0.13, y1, 0.07);
+/** A cape in the characters' bind space (3.13 units tall, looking along +z). */
+export function cape(g: Geo, c: RGB): void {
+  const n = 6;
+  const at = (i: number, low: boolean): [number, number, number] => {
+    const u = (i / n) * 2 - 1;
+    return low
+      ? [u * 0.95, 0.35, -0.75 - (i % 2) * 0.1 + Math.abs(u) * 0.25]
+      : [u * 0.52, 2.0, -0.34 + Math.abs(u) * 0.18];
+  };
+  for (let i = 0; i < n; i++) {
+    const a = at(i, false),
+      b = at(i + 1, false),
+      d = at(i, true),
+      e = at(i + 1, true);
+    g.color(shade(c, 0.6)).quad(...d, ...e, ...b, ...a);
+    g.color(shade(c, i % 2 ? 0.86 : 0.94)).quad(...e, ...d, ...a, ...b);
   }
-  g.pop().pop();
 }
 
 function battlements(g: Geo, r: number, y: number, color: RGB, n: number): void {
@@ -258,11 +143,20 @@ export function structure(g: Geo, kind: Built, level: number): void {
     g.color(shade(WOOD, 0.9)).prism(0, 0, top + 0.14, top + 0.5, 0.76, 0.78, h < 3 ? 8 : 12, {});
     for (let i = 0; i < 4; i++) {
       const a = (i / 4) * Math.PI * 2 + 0.78;
-      g.color(WOOD_DARK).prism(Math.cos(a) * 0.66, Math.sin(a) * 0.66, top + 0.4, top + 1, 0.05, 0.05, 5, {});
+      g.color(WOOD_DARK).prism(Math.cos(a) * 0.66, Math.sin(a) * 0.66, top + 0.4, top + 0.72, 0.06, 0.05, 5, {
+        top: true,
+      });
     }
-    g.push(0, 0, 0);
-    roof(g, top + 0.95, 0.95, hex('#e8604c'), h > 1);
-    g.pop();
+    // Open at the top, so that one sees who is up there: a striped rail in the archers' red, and a flag.
+    g.color(hex('#e8604c')).prism(0, 0, top + 0.5, top + 0.6, 0.83, 0.83, h < 3 ? 8 : 12, { bottom: true });
+    if (h > 1) {
+      const x = -0.6,
+        y = top + 1.75;
+      g.color(WOOD_DARK).prism(x, -0.4, top, y, 0.035, 0.03, 5, {});
+      g.color(GOLD)
+        .tri(x, y, -0.39, x, y - 0.34, -0.39, x - 0.6, y - 0.17, -0.39)
+        .tri(x, y - 0.34, -0.4, x, y, -0.4, x - 0.6, y - 0.17, -0.4);
+    }
   } else if (kind === 'cannon') {
     const top = 0.7 + h * 0.28;
     g.color(STONE_DARK).prism(0, 0, 0, 0.2, 0.86, 0.82, 12, {});
@@ -397,7 +291,7 @@ export function keep(g: Geo): void {
   g.pop();
 }
 
-/** Trees, rocks and tufts round the edge of the field. */
+/** Pines round the edge of the field, between the models' trees. */
 export function pine(g: Geo, x: number, z: number, s: number, tone: number): void {
   const leaf = shade(hex('#4f9b63'), tone);
   g.push(x, 0, z, 0, x * 40, 0, s)

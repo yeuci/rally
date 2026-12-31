@@ -41,10 +41,11 @@ import { createControls } from './controls.ts';
 import { createHud, esc, type MapDots } from './hud.ts';
 import type { LocalMatch } from './local.ts';
 import { applyLowFx } from './lowfx.ts';
+import { loadKeepModels } from './models.ts';
 import { connect, type Net } from './net.ts';
 import { Predictor } from './predict.ts';
 import { MatchResultView } from './result.ts';
-import { createKeepScene, type EnemyView } from './scene.ts';
+import { createKeepScene, type EnemyView, type KeepScene } from './scene.ts';
 
 const TELEMETRY_MS = 10_000;
 /** Reconnection grace the room grants (RallyRoom.reconnectSeconds); reported to the host for "Rejoin match?". */
@@ -84,7 +85,8 @@ const loader = createBootProgress({
   veil: { root: ui.loading, bar: ui.loadingBar, label: ui.loadingLabel, detail: ui.loadingDetail },
   stages: [
     { id: 'start', label: 'Starting the game', weight: 1 },
-    { id: 'field', label: 'Raising the keep', weight: 2 },
+    { id: 'models', label: 'Calling the knights', weight: 2 },
+    { id: 'field', label: 'Raising the keep', weight: 1 },
     { id: 'match', label: 'Finding players', weight: 3 },
     { id: 'join', label: 'Joining the match', weight: 2 },
   ],
@@ -104,8 +106,8 @@ const { app, setMaxPixelRatio } = createApp({
 });
 if (LOWFX) applyLowFx(app);
 else if (!FIXED_GRAPHICS && !bootGraphics.clusteredLighting) app.scene.clusteredLightingEnabled = false;
-loader.stage('field');
-const scene = createKeepScene(app, LOWFX ? { shadows: false, effects: false } : {});
+/** Made in boot(), once the models are in. */
+let scene: KeepScene;
 const hud = createHud(() => net?.start());
 const controls = createControls(ui.canvas, ui.stick);
 const audio = createAudio();
@@ -187,7 +189,7 @@ const lifecycle = createLifecycle(rally, app, {
     if (!rally.isHosted) hud.setMessage('You left the game', 'Reload to play again');
   },
   onLowMemory: () => {
-    scene.trim();
+    scene?.trim();
     audio.close();
   },
   // The host's game menu: the match keeps running underneath, but nothing we hold keeps steering.
@@ -229,6 +231,8 @@ const MENU = {
     },
   ],
 };
+/** The latest scene settings: they can arrive before the scene is there. */
+let quality: Parameters<KeepScene['setQuality']>[0] | null = null;
 function applySettings(s: PlayerSettings) {
   audio.volume = effectsVolume(s);
   controls.configure(stickLook(s.controls));
@@ -238,11 +242,12 @@ function applySettings(s: PlayerSettings) {
     setMaxPixelRatio(g.maxPixelRatio);
     if (rally.isHosted) rememberGraphics(s.graphics);
   }
-  scene.setQuality({
+  quality = {
     shadows: FIXED_GRAPHICS ? !LOWFX : g.shadows,
     effects: FIXED_GRAPHICS ? !LOWFX : g.effects,
     shake: s.game.screenShake !== false,
-  });
+  };
+  scene?.setQuality(quality);
 }
 const settings = bindSettings(rally, applySettings);
 const netStatus = createNetStatus(rally, { rtt: () => net?.rttMs ?? null });
@@ -301,6 +306,7 @@ function onFx(e: FxEvent, st: KeepStateView) {
         const id = idOf(e.p);
         const from = id === me ? own : drawnHeroes.get(id);
         if (!from) break;
+        scene.heroShoots(id);
         scene.shoot('arrow', [from.x, 0.7, from.y], to, secs);
         if (id === me) audio.blip(760 + Math.random() * 90, 60, { type: 'triangle', slideTo: 340, gain: 0.07 });
       } else {
@@ -598,7 +604,6 @@ function frame(dt: number) {
   hud.render(st, me, results.current());
   if (on) hud.map(dots, st);
 }
-app.on('update', (dt: number) => frame(dt));
 
 // --- telemetry -------------------------------------------------------------------------------------------
 function collect() {
@@ -612,7 +617,7 @@ function collect() {
     wsRttMs: net?.rttMs ?? -1,
     players: net?.state?.players?.size ?? 0,
     phase: net?.state?.phase ?? 'none',
-    drawn: scene.drawn,
+    drawn: scene?.drawn ?? 0,
     dpr: round(gd.maxPixelRatio, 2),
     width: gd.width,
     height: gd.height,
@@ -632,6 +637,12 @@ function reportReconnection() {
 const toWs = (url: string) => url.replace(/^http/, 'ws').replace(/\/+$/, '');
 
 async function boot() {
+  loader.stage('models');
+  const models = await loadKeepModels(app, (f, bytes) => loader.progress(f, bytes));
+  loader.stage('field');
+  scene = createKeepScene(app, models, LOWFX ? { shadows: false, effects: false } : {});
+  if (quality) scene.setQuality(quality);
+  app.on('update', (dt: number) => frame(dt));
   app.start();
   // First frame before ready(), so the field is drawn under the host's screen (bounded for hidden pages).
   await new Promise<void>((resolve) => {
@@ -833,6 +844,8 @@ if (import.meta.env.DEV) {
     settle(seconds: number) {
       for (let t = 0; t < seconds; t += 1 / 60) frame(1 / 60);
     },
-    artCamera: scene.setArtCamera,
+    get artCamera() {
+      return scene.setArtCamera;
+    },
   };
 }

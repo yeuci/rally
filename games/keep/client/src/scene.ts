@@ -28,12 +28,42 @@ import {
   PALETTE,
   laneAt,
 } from '@rally/game-keep-server';
+import { MeshMerger, hexRgb, readMeshData, recolored, toLinear, type Rgb } from '@rally/game-kit';
 import { Geo, hex, shade } from './geo.ts';
-import { enemy, hero, keep, pine, structure, type Built } from './meshes.ts';
+import { createHeroes, type Hero } from './heroes.ts';
+import { keep, pine, ram, structure, type Built } from './meshes.ts';
+import { MODELS, POSES, poseAt, type CrewName, type Models, type PropName } from './models.ts';
 
 const MAX_ENEMIES = 80;
 const MAX_BITS = 90;
 const MAX_SHOTS = 60;
+/** Enemies by kind: which model, how big and how broad, and what they wear. The ram is drawn in code. */
+const HORDE: readonly ({ model: number; size: number; broad: number; colors: Record<string, string> } | null)[] = [
+  {
+    model: 0,
+    size: 0.48,
+    broad: 1.12,
+    colors: { Skin: '#86d455', Pants: '#8a5c34', 'Pot:Grey': '#dfe6f2', 'Pot:Black': '#b4bfd2' },
+  },
+  { model: 1, size: 0.34, broad: 1.1, colors: { Skin: '#ff6a5e', Pants: '#6e2430', Horns: '#fff0d0' } },
+  {
+    model: 2,
+    size: 0.52,
+    broad: 1.16,
+    colors: { Skin: '#c9b2f0', Armor: '#7a52cc', Armor_Dark: '#a07af0', Detail: '#ffd257', Red: '#fff0d0' },
+  },
+  null,
+  {
+    model: 3,
+    size: 0.86,
+    broad: 1.2,
+    colors: { Skin: '#e9a94c', Pants: '#7a4a24', Helmet: '#8b93aa', Horns: '#fff0d0' },
+  },
+];
+const CREW: Record<CrewName, Record<string, string>> = {
+  archer: { Skin: '#f0c39c', Clothes: '#4fae62', Hat: '#3c8f50', Belt: '#8a5a34', Gold: '#ffd257' },
+  wizard: { Skin: '#f0c39c', Clothes: '#5b9cf0', Hat: '#3f76d0', Belt: '#ffd257', Gold: '#ffd257' },
+};
 
 /** Dusk, deep night, dawn: sky, ambient light, sun colour, sun strength. */
 const SKY: readonly [string, string, string, number][] = [
@@ -41,6 +71,13 @@ const SKY: readonly [string, string, string, number][] = [
   ['#31437f', '#6f7eb0', '#b7c8ff', 0.85],
   ['#2b3a78', '#6c7bb2', '#b9caff', 0.85],
   ['#ffcfae', '#a59dab', '#ffe9cc', 1.1],
+];
+
+const TREES = ['Tree_1', 'Tree_2', 'Tree_3', 'Tree_4'] as const;
+/** The horde's camps: across, up the field, and which way the first tent looks. */
+const CAMPS: readonly [number, number, number][] = [
+  [-3.6, 19.5, 160],
+  [3.6, 19.5, 200],
 ];
 
 const lin = (h: string, k = 1) => {
@@ -69,6 +106,8 @@ export interface EnemyView {
 
 export interface KeepScene {
   setHero(id: string, v: HeroView | null): void;
+  /** Hero `id` lets an arrow go. */
+  heroShoots(id: string): void;
   setEnemies(list: readonly EnemyView[]): void;
   setCoins(list: readonly { x: number; y: number; v: number }[]): void;
   /** What stands on a pad, whether it sells something, and how much of that is paid (0–1). */
@@ -106,7 +145,11 @@ interface Batch {
   cap: number;
 }
 
-export function createKeepScene(app: Application, opts: { shadows?: boolean; effects?: boolean } = {}): KeepScene {
+export function createKeepScene(
+  app: Application,
+  models: Models,
+  opts: { shadows?: boolean; effects?: boolean } = {},
+): KeepScene {
   const device = app.graphicsDevice;
   const world = app.root as Entity;
   let effects = opts.effects ?? true;
@@ -152,6 +195,21 @@ export function createKeepScene(app: Application, opts: { shadows?: boolean; eff
     return m;
   };
   const plain = material();
+  /** The packs' vertex colours are linear, unlike Geo's. */
+  const painted = new StandardMaterial();
+  painted.diffuseVertexColor = true;
+  painted.useMetalness = false;
+  painted.specular = new Color(0.04, 0.04, 0.04);
+  painted.gloss = 0.2;
+  // A little light of their own, so that small people stay clear at night.
+  painted.emissive = new Color(0.12, 0.12, 0.12);
+  painted.emissiveVertexColor = true;
+  painted.update();
+  /** Torches and campfires shine by themselves. */
+  const burning = painted.clone();
+  burning.emissive = new Color(1.5, 1.5, 1.5);
+  burning.emissiveVertexColor = true;
+  burning.update();
   const flat = (color: string, glow: number) =>
     material((m) => {
       m.diffuse = lin(color);
@@ -174,6 +232,32 @@ export function createKeepScene(app: Application, opts: { shadows?: boolean; eff
     const mesh = g.build(device)!;
     mesh.incRefCount();
     return mesh;
+  };
+
+  const dye = (mesh: Mesh, colors: Readonly<Record<string, Rgb>>, wear: Record<string, string>): Mesh => {
+    const to = Object.fromEntries(Object.entries(wear).map(([part, c]) => [part, toLinear(hexRgb(c))]));
+    const out = recolored(app, mesh, colors, to);
+    out.incRefCount();
+    return out;
+  };
+  const crew = Object.fromEntries(
+    (Object.keys(CREW) as CrewName[]).map((k) => [k, dye(models.crew[k], MODELS.crew[k].colors, CREW[k])]),
+  ) as Record<CrewName, Mesh>;
+  /** Props put down for good, merged into one draw. */
+  const propData = new Map<PropName, ReturnType<typeof readMeshData>>();
+  const settle = () => {
+    const all = new MeshMerger();
+    const at = new Mat4();
+    return {
+      put(name: PropName, x: number, h: number, z: number, size: number, turn = 0, tilt = 0, roll = 0) {
+        let d = propData.get(name);
+        if (!d) propData.set(name, (d = readMeshData(models.props[name])));
+        at.setTRS(new Vec3(x, h, z), new Quat().setFromEulerAngles(tilt, turn, roll), new Vec3(size, size, size));
+        all.add(d, at);
+        return this;
+      },
+      build: () => all.build(device),
+    };
   };
 
   // --- the field ---------------------------------------------------------------------------------------------
@@ -221,14 +305,30 @@ export function createKeepScene(app: Application, opts: { shadows?: boolean; eff
       }
     });
     // Woods down both sides, never in front of the camera.
+    const woods = settle();
     for (let i = 0; i < 46; i++) {
       const side = i % 2 ? 1 : -1;
       const k = Math.floor(i / 2);
       const y = 34 - k * 2.4;
       const x = side * (FIELD_X + 1.8 + ((k * 37) % 10) * 0.42);
-      pine(g, x, -y, 0.95 + ((k * 53) % 7) * 0.09, 0.9 + ((k * 29) % 5) * 0.05);
+      if (i % 3 === 0) pine(g, x, -y, 0.95 + ((k * 53) % 7) * 0.09, 0.9 + ((k * 29) % 5) * 0.05);
+      else woods.put(TREES[(k * 7 + i) % 4]!, x, 0, -y, 0.44 + ((k * 53) % 7) * 0.03, k * 47);
       if (k % 3 === 0) pine(g, x + side * 2.6, -y - 1, 1.3, 0.82);
+      else if (k % 3 === 1) woods.put(TREES[(k + i) % 4]!, x + side * 2.8, 0, -y - 1, 0.58, k * 83);
     }
+    // Where they come from: the horde's camps, between the lanes at the far end.
+    const fires = settle();
+    for (const [x, y, turn] of CAMPS) {
+      woods.put('Tent', x - 0.9, 0, -y - 0.6, 0.16, turn).put('Tent', x + 1, 0, -y - 1.3, 0.14, turn + 40);
+      woods.put('WoodLog', x + 1.05, 0, -y + 0.75, 0.42, 70).put('WoodLog', x - 0.75, 0, -y + 1, 0.42, -40);
+      fires.put('Bonfire_Fire', x + 0.1, 0, -y + 0.6, 0.42, 20);
+    }
+    // The keep's own torches, either side of both doors.
+    for (const side of [-1, 1])
+      for (const front of [-1, 1])
+        fires.put('WoodenTorch_Fire', KEEP.x + side * 0.95, 0.75, -KEEP.y + front * 1.42, 0.34, 0, front * 14);
+    add(woods.build(), world, painted);
+    add(fires.build(), world, burning, false);
     for (let i = 0; i < 26; i++) {
       const x = ((i * 73) % 21) - 10,
         y = ((i * 47) % 33) - 15;
@@ -279,8 +379,60 @@ export function createKeepScene(app: Application, opts: { shadows?: boolean; eff
     world.addChild(spot);
     const built = p.kind === 'keep' ? null : add(shapeOf(p.kind, 0));
     built?.setLocalPosition(p.sx, 0, -p.sy);
-    return { p, spot, rim, floor, paid, built, level: 0, pop: 0, share: 0, strength: 1 };
+    return {
+      p,
+      spot,
+      rim,
+      floor,
+      paid,
+      built,
+      /** Who and what stands on or round it. */
+      extras: [] as Entity[],
+      /** The ones who look where they shoot. */
+      crew: [] as Entity[],
+      level: 0,
+      pop: 0,
+      share: 0,
+      strength: 1,
+    };
   });
+  /** The people and things that come with a level of a building, as children of it. */
+  function furnish(p: (typeof pads)[number]) {
+    for (const e of p.extras) e.destroy();
+    p.extras = [];
+    p.crew = [];
+    const { built, level } = p;
+    if (!built || level === 0) return;
+    const person = (who: CrewName, x: number, h: number, z: number, size: number, dir: number) => {
+      const e = add(crew[who], built, painted);
+      e.setLocalPosition(x, h, z);
+      e.setLocalScale(size, size, size);
+      e.setLocalEulerAngles(0, dir, 0);
+      p.extras.push(e);
+      p.crew.push(e);
+    };
+    const things = settle();
+    if (p.p.kind === 'archer') {
+      const h = 1.25 + level * 0.4 + 0.14;
+      if (level < 3) person('archer', 0.05, h, 0, 0.36, 180);
+      else {
+        person('archer', -0.28, h, 0.1, 0.34, 180);
+        person('archer', 0.3, h, -0.12, 0.34, 180);
+      }
+    } else if (p.p.kind === 'frost') {
+      person('wizard', 0.98, 0, 0.42, 0.34 + level * 0.02, 180);
+    } else if (p.p.kind === 'mine') {
+      things.put('Shovel', -0.72, 0.02, 1.02, 0.3, 20, -14).put('Axe', 0.72, 0.02, 1.0, 0.26, -30, -16);
+      if (level > 1) things.put('Crate', -1.25, 0, 0.75, 0.62, 18);
+      if (level > 2) things.put('Crate', -1.2, 0.49, 0.72, 0.5, 40);
+    } else if (p.p.kind === 'armoury') {
+      things.put('Crate', -0.92, 0, 1.12, 0.6, 12).put('Axe', 0.98, 0.02, 1.0, 0.28, 15, -14);
+      if (level > 1) things.put('WoodLog', 1.45, 0, 0.35, 0.34, 90);
+      if (level > 2) things.put('Crate', -0.9, 0.47, 1.1, 0.46, 35);
+    }
+    const mesh = things.build();
+    if (mesh) p.extras.push(add(mesh, built, painted));
+  }
 
   // --- batches -------------------------------------------------------------------------------------------------
   const format = VertexFormat.getDefaultInstancingFormat(device);
@@ -304,12 +456,30 @@ export function createKeepScene(app: Application, opts: { shadows?: boolean; eff
     m.diffuse = new Color(0.5, 0.78, 1);
     m.emissive = new Color(0.04, 0.12, 0.26);
   });
-  const horde = ENEMIES.map((_, kind) =>
-    [1, -1].map((step) => {
-      const mesh = made((g) => enemy(g, kind, step));
-      return [batch(mesh, plain, MAX_ENEMIES), batch(mesh, cold, MAX_ENEMIES)] as const;
-    }),
-  );
+  const chill = painted.clone();
+  chill.diffuse = new Color(0.5, 0.78, 1);
+  chill.emissive = new Color(0.04, 0.12, 0.26);
+  chill.update();
+  /** Enemies by kind and pose, plain and chilled by a frost tower. The plain ones are made now, not when a wave comes. */
+  const horde: (Batch | undefined)[][] = ENEMIES.map(() => []);
+  const hordeBatch = (kind: number, pose: number, slow: boolean): Batch => {
+    const row = horde[kind]!;
+    const key = pose * 2 + (slow ? 1 : 0);
+    const have = row[key];
+    if (have) return have;
+    const k = HORDE[kind]!;
+    const { first, colors } = MODELS.horde[k.model]!;
+    const other = row[pose * 2 + (slow ? 0 : 1)];
+    const mesh = other?.mi.mesh ?? dye(models.horde[first + pose]!, colors, k.colors);
+    return (row[key] = batch(mesh, slow ? chill : painted, MAX_ENEMIES));
+  };
+  HORDE.forEach((k, kind) => {
+    if (k) for (let pose = 0; pose < POSES; pose++) hordeBatch(kind, pose, false);
+  });
+  const rams = [1, -1].map((step) => {
+    const mesh = made((g) => ram(g, step));
+    return [batch(mesh, plain, MAX_ENEMIES), batch(mesh, cold, MAX_ENEMIES)] as const;
+  });
   const cube = made((g) => g.color([255, 255, 255]).box(-0.5, -0.5, -0.5, 0.5, 0.5, 0.5));
   const barBack = batch(cube, flat('#2a2438', 0.4), MAX_ENEMIES + 8, false),
     barFill = batch(cube, flat('#ff5f57', 0.6), MAX_ENEMIES + 8, false),
@@ -382,11 +552,8 @@ export function createKeepScene(app: Application, opts: { shadows?: boolean; eff
   }
 
   // --- what moves ----------------------------------------------------------------------------------------------
-  const heroMeshes = PALETTE.map((c) => made((g) => hero(g, c)));
-  const heroes = new Map<
-    string,
-    { root: Entity; body: Entity; ring: Entity; v: HeroView; yaw: number; step: number; run: number }
-  >();
+  const makeHero = createHeroes(app, models, painted, plain);
+  const heroes = new Map<string, { root: Entity; body: Hero; ring: Entity; v: HeroView; yaw: number }>();
   let enemies: readonly EnemyView[] = [];
   let coins: readonly { x: number; y: number; v: number }[] = [];
   const shots: {
@@ -450,14 +617,17 @@ export function createKeepScene(app: Application, opts: { shadows?: boolean; eff
       }
       if (!h) {
         const root = new Entity('hero');
-        const body = add(heroMeshes[v.slot % heroMeshes.length]!, root);
+        const body = makeHero(root, PALETTE[v.slot % PALETTE.length]!);
         const ring = add(discMesh, root, flat(PALETTE[v.slot % PALETTE.length]!, 0.3), false);
         ring.setLocalPosition(0, 0.035, 0);
         ring.setLocalScale(0.62, 1, 0.62);
         world.addChild(root);
-        heroes.set(id, (h = { root, body, ring, v, yaw: v.dir, step: 0, run: 0 }));
+        heroes.set(id, (h = { root, body, ring, v, yaw: v.dir }));
       }
       h.v = { ...v };
+    },
+    heroShoots(id) {
+      heroes.get(id)?.body.shoot();
     },
     setEnemies(list) {
       enemies = list;
@@ -475,10 +645,17 @@ export function createKeepScene(app: Application, opts: { shadows?: boolean; eff
       p.pop = 1;
       if (p.built && p.p.kind !== 'keep')
         p.built.render!.meshInstances = [new MeshInstance(shapeOf(p.p.kind, level), plain)];
+      furnish(p);
     },
     shoot(kind, from, to, secs) {
       if (shots.length >= MAX_SHOTS) shots.shift();
-      shots.push({ kind, from, to, at: to() ?? [from[0], from[2]], age: 0, life: Math.max(0.05, secs) });
+      const target = to();
+      const tower = target && pads.find((p) => p.crew.length && p.p.sx === from[0] && p.p.sy === from[2]);
+      if (tower) {
+        const dir = (Math.atan2(target[1] - from[2], target[0] - from[0]) * 180) / Math.PI;
+        for (const e of tower.crew) e.setLocalEulerAngles(0, dir + 90, 0);
+      }
+      shots.push({ kind, from, to, at: target ?? [from[0], from[2]], age: 0, life: Math.max(0.05, secs) });
     },
     burst(x, y, what, count, height = 0.5) {
       if (!effects) return;
@@ -548,13 +725,10 @@ export function createKeepScene(app: Application, opts: { shadows?: boolean; eff
         const { v } = h;
         const turn = Math.atan2(Math.sin(v.dir - h.yaw), Math.cos(v.dir - h.yaw));
         h.yaw += turn * (1 - Math.exp(-dt * 16));
-        h.run += ((v.moving ? 1 : 0) - h.run) * (1 - Math.exp(-dt * 12));
-        h.step += dt * (3 + h.run * 13);
         h.root.setLocalPosition(v.x, 0, -v.y);
-        const hop = Math.abs(Math.sin(h.step)) * 0.13 * h.run;
-        h.body.setLocalPosition(0, hop + 0.02, 0);
-        h.body.setLocalEulerAngles(Math.sin(h.step) * 6 * h.run, (h.yaw * 180) / Math.PI, 0);
-        h.body.setLocalScale(1, 1 + Math.sin(time * 3) * 0.015, 1);
+        h.body.root.setLocalEulerAngles(0, (h.yaw * 180) / Math.PI, 0);
+        h.body.move(v.moving);
+        h.body.update(dt);
       }
 
       for (const b of batches) b.count = 0;
@@ -575,14 +749,31 @@ export function createKeepScene(app: Application, opts: { shadows?: boolean; eff
       for (const e of enemies) {
         const k = ENEMIES[e.kind]!;
         const rate = (e.slow ? 0.5 : 1) * k.speed;
-        const beat = time * (3 + rate * 3.4) + e.id * 1.7;
-        const pose = Math.sin(beat) > 0 ? 0 : 1;
-        const hop = e.kind === 3 ? 0 : Math.abs(Math.sin(beat)) * 0.1 * (1 + k.radius);
-        // Fighting: they lunge.
-        const lunge = e.hitting ? Math.max(0, Math.sin(time * 7 + e.id)) : 0;
-        const x = e.x + Math.cos(e.dir) * lunge * 0.22,
-          y = e.y + Math.sin(e.dir) * lunge * 0.22;
-        put(horde[e.kind]![pose]![e.slow ? 1 : 0], x, hop, y, e.dir, -lunge * 16, 1);
+        const kind = HORDE[e.kind];
+        if (kind) {
+          // Nobody in step. Striking, they lean into the wall.
+          const pose = e.hitting
+            ? poseAt('SwordSlash', time * 1.05 + e.id * 0.37)
+            : poseAt('Run', time * (0.55 + rate * 0.4) + e.id * 0.37);
+          const { size, broad } = kind;
+          put(hordeBatch(e.kind, pose, e.slow), e.x, 0, e.y, e.dir + Math.PI / 2, 0, size * broad, size, size * broad);
+        } else {
+          const beat = time * (3 + rate * 3.4) + e.id * 1.7;
+          const lunge = e.hitting ? Math.max(0, Math.sin(time * 7 + e.id)) * 0.22 : 0;
+          const ax = Math.cos(e.dir),
+            ay = Math.sin(e.dir);
+          const x = e.x + ax * lunge,
+            y = e.y + ay * lunge;
+          put(rams[Math.sin(beat) > 0 ? 0 : 1]![e.slow ? 1 : 0], x, 0, y, e.dir, 0, 1);
+          // Two grunts push it.
+          const pusher = HORDE[0]!;
+          for (const side of [-1, 1]) {
+            const pose = poseAt('Run', time * (0.55 + rate * 0.4) + side * 0.25 + e.id * 0.37);
+            const px = x - ax * 0.35 - ay * side * 0.78,
+              py = y - ay * 0.35 + ax * side * 0.78;
+            put(hordeBatch(0, pose, e.slow), px, 0, py, e.dir + Math.PI / 2, 0, pusher.size * 0.9);
+          }
+        }
         if (e.hp < 0.995)
           bar(barFill, e.x, k.radius * 2.3 + 0.5, e.y, Math.max(0.7, k.radius * 1.7), Math.max(0.02, e.hp));
       }
@@ -638,6 +829,7 @@ export function createKeepScene(app: Application, opts: { shadows?: boolean; eff
         put(bitBatches[b.c]!, b.x, b.h, b.y, b.age * 9, b.age * 300, b.s * (1 - (b.age / b.life) ** 2));
       }
       for (const b of batches) {
+        b.mi.visible = b.count > 0;
         b.mi.instancingCount = b.count;
         if (b.count) b.vb.setData(b.data.buffer as ArrayBuffer);
       }

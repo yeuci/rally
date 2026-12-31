@@ -53,6 +53,7 @@ pnpm --filter @rally/game-keep-server test   # the rules
 pnpm --filter @rally/game-keep test          # prediction, input, results
 pnpm --filter @rally/game-keep test:e2e      # two players through a real game server (needs Chromium)
 pnpm --filter @rally/game-keep art           # re-render the store art
+pnpm --filter @rally/game-keep models        # rebuild client/src/models from the art-source release
 ```
 
 - **Chrome:** `http://localhost:5202/?name=Alice` and another tab with `?name=Bob`. `?private` makes a private room and
@@ -62,6 +63,18 @@ pnpm --filter @rally/game-keep art           # re-render the store art
 - **Dev-only switches:** `?lowfx=1` (the e2e), `?predict=0` (yourself interpolated like the others), `?nohost&art=1` (a
   whole night on the page played by bots, no server: the store art). With `RALLY_DEV_RULES=1` on the game server,
   `window.__keep.dev({ cmd: … })` sends `rules`, `place`, `set`, `spawn`, `calm` and `clear`.
+
+## Models
+
+The heroes, enemies, tower crews, trees, tents and tools are CC0 models by [Quaternius](https://quaternius.com): the
+Ultimate Animated Character Pack, the Toon Shooter Game Kit and the Survival Pack. `scripts/models.ts` turns them into
+small gzipped GLBs with the shared pipeline (`tooling/model-pipeline`), about 570 KB in all. Walls, towers, the keep, the
+ram, bows and capes are drawn in code (`meshes.ts`).
+
+- **Heroes** are one rigged knight in the player's colour (`heroes.ts`): the legs run while the arms aim and shoot.
+- **Enemies** are **flip-books** of static poses, eight for walking and six for striking, one instanced draw per kind and
+  pose: there can be seventy at once. Their weapons and helmets are built into the poses.
+- **Colours** are chosen in the client, by the names of the packs' materials, so a new look needs no new models.
 
 ## Release
 
@@ -75,7 +88,9 @@ The room needs game server v8: deploy the server before publishing the game.
 | `server/src/field.ts`          | The field, the lanes, the pads and their offers, walking.       |
 | `server/src/match.ts`          | Waves, the purse, towers, enemies, heroes, results.             |
 | `server/src/bots.ts`           | Bot heroes, for the balance test and the store art only.        |
-| `client/src/meshes.ts`         | Every shape, built from code.                                   |
+| `client/src/models.ts`         | Loads `client/src/models/` (written by `scripts/models.ts`).    |
+| `client/src/heroes.ts`         | The rigged knights: colours, bow, cape, animation.              |
+| `client/src/meshes.ts`         | The shapes built from code: buildings, ram, bow, cape.          |
 | `client/src/scene.ts`          | Field, instanced enemies, coins and shots, the sky, the camera. |
 | `client/src/main.ts`, `hud.ts` | Netcode wiring, effects, pad prices, HUD and minimap.           |
 | `client/src/predict.ts`        | Prediction of your hero.                                        |
