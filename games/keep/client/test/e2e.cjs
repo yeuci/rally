@@ -155,6 +155,8 @@ async function main() {
     const alice = await open(browser, 'name=Alice', errors);
     await alice.waitForFunction(() => window.__keep.phase === 'calm', null, { timeout: 10_000 });
     await dev(alice, { cmd: 'rules', rules: { firstCalm: 600, calmTime: 600, overTime: 6 } });
+    // The calm that is on already, too: Bob may take longer to load than it lasts.
+    await dev(alice, { cmd: 'calm', secs: 600 });
     const bob = await open(browser, 'name=Bob', errors);
     for (const page of [alice, bob]) {
       await page.waitForFunction(() => window.__keep.names().join() === 'guest-Alice,guest-Bob', null, {
@@ -186,6 +188,14 @@ async function main() {
     passed('a drag walks Alice, on both pages');
 
     // 3. Standing on a pad pays from the purse they share, and the tower is there for both.
+    // The page lets go of the stick with its next frame: until then she would walk off the pad again.
+    await alice.evaluate(async () => {
+      const x = () => window.__keep.player('guest-Alice').x;
+      for (let was = NaN, still = 0; still < 3; was = x()) {
+        await new Promise((r) => setTimeout(r, 100));
+        still = x() === was ? still + 1 : 0;
+      }
+    });
     const tower = await alice.evaluate(() => window.__keep.pads.find((p) => p.kind === 'archer'));
     await dev(alice, { cmd: 'set', coins: 40 });
     await dev(alice, { cmd: 'place', name: 'guest-Alice', x: tower.x, y: tower.y });
@@ -200,7 +210,7 @@ async function main() {
 
     // 4. The tower shoots by itself; what falls drops a coin; Bob picks it up for both of them.
     await dev(alice, { cmd: 'spawn', kind: 0, lane: 0, s: 14 });
-    await bob.waitForFunction(() => window.__keep.enemies === 1, null, { timeout: 5_000 });
+    // (It may come and fall between two looks of a slow page: the coin tells.)
     await bob.waitForFunction(() => window.__keep.enemies === 0 && window.__keep.drops === 1, null, {
       timeout: 15_000,
     });
@@ -222,6 +232,8 @@ async function main() {
     await dev(alice, { cmd: 'calm', secs: 0.5 });
     await alice.waitForFunction(() => window.__keep.phase === 'wave', null, { timeout: 5_000 });
     await dev(alice, { cmd: 'clear' });
+    // Now: on a slow machine the next one may have begun by the time the results are looked at.
+    const match = await probe(alice, 'match');
     for (const page of [alice, bob]) {
       await page.waitForFunction(() => document.getElementById('banner-title').textContent === 'Dawn!', null, {
         timeout: 20_000,
@@ -230,7 +242,6 @@ async function main() {
       assert.equal(await page.locator('[data-role="places"] li').count(), 2);
     }
     await alice.screenshot({ path: `${SHOT}-over.png` });
-    const match = await probe(alice, 'match');
     await alice.waitForFunction((m) => window.__keep.match > m && window.__keep.phase === 'calm', match, {
       timeout: 15_000,
     });
