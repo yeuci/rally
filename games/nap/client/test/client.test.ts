@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DT, STEPS_PER_TICK, decodeLine, stageAt, type ResultMessage } from '@rally/game-nap-server';
+import {
+  DT,
+  MAX_DRAWS_PER_SECOND,
+  STEPS_PER_TICK,
+  decodeLine,
+  stageAt,
+  type ResultMessage,
+} from '@rally/game-nap-server';
 import { Boards } from '../src/boards.ts';
 import { LocalMatch } from '../src/local.ts';
 import { Pad } from '../src/pad.ts';
@@ -39,6 +46,42 @@ test('the pad: a new stroke replaces the old one once it is a line, a tap does n
   pad.move({ x: 1, y: 9 });
   pad.begin('1:2', stage, 5);
   assert.ok(!pad.drawing && pad.points.length === 0 && pad.left === 1);
+});
+
+test('the pad: the end of a line drawn at the last moment goes out, within the server’s limit', () => {
+  const sent: string[] = [];
+  const pad = new Pad((l) => sent.push(l));
+  pad.begin('1:1', stageAt(0, false), 12);
+  pad.down({ x: -4, y: 6 });
+  let at = 0;
+  for (let i = 0; i < 60; i++) {
+    at = 1000 + (i * 1000) / 60;
+    pad.move({ x: -4 + i * 0.13, y: 6 });
+    pad.flush(at, true);
+  }
+  assert.ok(sent.length > 12 && sent.length < MAX_DRAWS_PER_SECOND - 4, `${sent.length} in a second`);
+  assert.ok(decodeLine(sent.at(-1)!).length >= pad.points.length - 3, 'nothing much is missing');
+});
+
+test('the pad: after a lost connection the line is sent again, but a blank sheet is not', () => {
+  const sent: string[] = [];
+  const pad = new Pad((l) => sent.push(l));
+  pad.begin('1:1', stageAt(0, false), 6);
+  pad.resend();
+  pad.flush(500);
+  assert.equal(sent.length, 0);
+  pad.down({ x: -3, y: 6 });
+  pad.move({ x: -1, y: 6 });
+  pad.up();
+  pad.flush(1000);
+  pad.resend();
+  pad.flush(1001);
+  assert.equal(sent.length, 2);
+  assert.equal(sent[1], sent[0]);
+  pad.clear();
+  pad.resend();
+  pad.flush(1002);
+  assert.equal(sent.at(-1), '', 'rubbed out while away');
 });
 
 test('replayed boards wake in the step the match says, also for someone who comes in late', () => {

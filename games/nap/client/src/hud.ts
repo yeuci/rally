@@ -120,7 +120,9 @@ export function createHud(on: { start(): void; erase(): void; done(): void }): H
         );
       }
       if (state.phase === 'over') {
-        const players = list(state).sort((a, b) => a[1].place - b[1].place || a[1].slot - b[1].slot);
+        // Whoever came for the next match has no place in this one.
+        const players = list(state).filter(([, p]) => p.place > 0);
+        players.sort((a, b) => a[1].place - b[1].place || a[1].slot - b[1].slot);
         // A guest's line is there from the start; a signed-in player's waits for the write.
         const told = result && (result !== 'pending' || mine?.guest === false) ? resultLine(result) : null;
         const rows = players
@@ -130,7 +132,10 @@ export function createHud(on: { start(): void; erase(): void; done(): void }): H
           )
           .join('');
         const winner = state.players.get(state.winner);
-        const head = state.winner === me ? 'You win!' : winner ? `${winner.name} wins` : 'A tie!';
+        const tie = players.filter(([, p]) => p.place === 1).length > 1;
+        // The winner may have left by now.
+        const head =
+          state.winner === me ? 'You win!' : winner ? `${winner.name} wins` : tie ? 'A tie!' : 'The match is over';
         return show(
           head,
           `<ol class="places" data-role="places">${rows}</ol>` +

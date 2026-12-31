@@ -134,6 +134,22 @@ test('a whole match: the last round counts twice, places and the winner, then th
   assert.ok(P(m).points === 0 && m.round === 1);
 });
 
+test('whoever comes for the last swarm is not in the match; swarms can come from a source of their own', () => {
+  let n = 0;
+  const m = new NapMatch({ seed: 1, swarmSeed: () => 1000 + ++n, rules: { ...FAST, rounds: 2, drawTime: 0.1 } });
+  m.addPlayer('p0', 'A');
+  m.addPlayer('p1', 'B');
+  until(m, () => m.phase === 'draw');
+  assert.equal(m.seed, 1001);
+  until(m, () => m.round === 2 && m.phase === 'swarm');
+  assert.equal(m.seed, 1002);
+  m.addPlayer('late', 'C');
+  let over: MatchSummary | null = null;
+  for (let i = 0; i < 900 && !over; i++) for (const e of m.step(DT)) if (e.type === 'matchOver') over = e.summary;
+  assert.deepEqual(over!.standings.map((s) => s.id).sort(), ['p0', 'p1']);
+  assert.equal(m.players.get('late')!.place, 0);
+});
+
 test('stages: easy ones first, no repeats; less ink in every round', () => {
   for (let seed = 1; seed < 40; seed++) {
     const ids = pickStages(ROUNDS, mulberry32(seed));

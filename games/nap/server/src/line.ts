@@ -119,14 +119,18 @@ export function checkLine(raw: unknown, stage: Stage, ink: number): Vec2[] | nul
   const points = decodeLine(raw);
   const max = Math.floor(Math.min(ink, MAX_INK) / SPACING + 1e-9) + 1;
   const ok: Vec2[] = [];
+  let length = 0;
   for (const p of points) {
     if (ok.length >= max || !isFree(stage, p.x, p.y, 0.012)) break;
     const last = ok[ok.length - 1];
     if (last) {
       const dx = p.x - last.x,
         dy = p.y - last.y;
-      const d2 = dx * dx + dy * dy;
-      if (d2 > (SPACING * 1.25) ** 2) break;
+      const d = Math.sqrt(dx * dx + dy * dy);
+      if (d > SPACING * 1.25 || d < SPACING * 0.4) break;
+      length += d;
+      // Ink is counted in points. The pen's own steps are a little uneven round corners, never by this much in all.
+      if (length > ok.length * SPACING + 0.6) break;
     }
     ok.push(p);
   }

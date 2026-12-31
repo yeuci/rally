@@ -176,3 +176,12 @@ test('lines from outside: garbage is refused, too long or through a wall is cut'
   const into = checkLine('-300,140;-300,120;-300,100;-300,80', s, 9);
   assert.deepEqual(into, [], 'into the ground: too short to count');
 });
+
+test('lines from outside: neither long steps nor points on one spot stretch the ink', () => {
+  const stage = stageAt(0, false);
+  const row = (step: number) => Array.from({ length: 30 }, (_, i) => ({ x: -4 + i * step, y: 6 }));
+  assert.equal(checkLine(encodeLine(row(SPACING)), stage, 12)!.length, 30);
+  const long = checkLine(encodeLine(row(0.24)), stage, 12)!;
+  assert.ok(long.length < 18, `cut after ${long.length}`);
+  assert.deepEqual(checkLine(encodeLine(row(0)), stage, 12), []);
+});

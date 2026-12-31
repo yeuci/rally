@@ -13,11 +13,11 @@ import {
   encodeLine,
   matchAchievements,
   sanitizeRules,
-  seedFrom,
   type MatchRules,
   type MatchSummary,
   type ResultMessage,
 } from '@rally/game-nap-server';
+import { randomInt } from 'node:crypto';
 import { serverConfig } from '../config.js';
 import { reportMatchResult, type MatchResult, type MatchResultPlayer, type RecordedMatch } from '../results.js';
 import { RallyRoom, type RallyClient, type RallyCreateOptions } from './RallyRoom.js';
@@ -144,9 +144,14 @@ export class NapRoom extends RallyRoom<NapState> {
 
   protected override onGameCreate(options: NapCreateOptions) {
     this.devRules = serverConfig().devRules;
-    const seed = this.devRules && typeof options.seed === 'number' ? options.seed >>> 0 : seedFrom(this.roomId);
+    // The swarm is a secret while people draw. The room id is public and earlier swarms are known, so nothing about the
+    // next one may follow from either.
+    const secret = () => randomInt(2 ** 32);
+    const fixed = this.devRules && typeof options.seed === 'number' ? options.seed >>> 0 : null;
+    const seed = fixed ?? secret();
     this.match = new NapMatch({
       seed,
+      ...(fixed === null ? { swarmSeed: secret } : {}),
       rules: {
         ...(this.isPrivateRoom ? { autoStart: false } : {}),
         ...(this.devRules ? sanitizeRules(options.rules) : {}),

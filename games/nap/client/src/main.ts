@@ -373,7 +373,7 @@ function frame(dt: number) {
       pad.begin(key, stage, st.ink);
     }
     if (pad.drawing && !canDraw(st)) liftPen();
-    pad.flush(now, st.timer < 0.35);
+    pad.flush(now, st.timer < 0.5);
     scene.setBoard(null, slot, 0);
     scene.setLine(st.phase === 'draw' ? line : [], slot, local ? (line.at(-1) ?? null) : pad.drawing ? penAt : null);
   } else {
@@ -514,6 +514,7 @@ async function boot() {
     if (!rally.isHosted) hud.setMessage('Connection lost', 'Reconnecting…');
   });
   net.room.onReconnect(() => {
+    pad.resend();
     netStatus.set('connected');
     if (!rally.isHosted) hud.setMessage(null);
     reportReconnection();

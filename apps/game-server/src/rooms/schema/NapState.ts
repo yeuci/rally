@@ -35,7 +35,8 @@ export const NapState = schema(
     stage: t.uint8().default(0),
     mirror: t.boolean().default(false),
     seed: t.uint32().default(0),
-    ink: t.float32().default(0),
+    // Not float32: rounded a hair down it is worth one point of the line less on the page than here.
+    ink: t.float64().default(0),
     swarmAt: t.uint32().default(0),
     swarmSteps: t.uint16().default(0),
     winner: t.string().default(''),

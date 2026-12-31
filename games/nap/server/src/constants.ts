@@ -47,7 +47,7 @@ export const LINE_RADIUS = 0.11;
 export const SPACING = 0.2;
 export const MIN_POINTS = 3;
 export const MAX_INK = 24;
-export const MAX_DRAWS_PER_SECOND = 8;
+export const MAX_DRAWS_PER_SECOND = 30;
 
 export const SLEEPER_RADIUS = 0.75;
 export const BEE_RADIUS = 0.17;

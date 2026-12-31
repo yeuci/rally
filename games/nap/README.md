@@ -35,6 +35,8 @@ server's result in the rules tests, the room test and the e2e.
 
 - **Lines** are points 0.2 apart in whole hundredths. The page draws with the server's own `Pen`; the server checks
   what arrives with `checkLine` and cuts it at the first point in a wall, at a jump, or where the ink ends.
+- **The swarm is a secret** until everyone has drawn: each round's seed is a fresh random number, not made from the
+  room id or the round before.
 - **Bandwidth:** 0.6 KB/s per client with eight players (`NapRoom.test.ts`).
 
 ## Results

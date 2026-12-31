@@ -15,13 +15,6 @@ export function mulberry32(seed: number): () => number {
   };
 }
 
-/** A 32-bit seed from a string (FNV-1a), e.g. the room id. */
-export function seedFrom(s: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
-  return h >>> 0;
-}
-
 /** Sliding one-second window: `allow(now)` is false once `limit` messages arrived within the last second. */
 export class RateWindow {
   private readonly times: number[] = [];

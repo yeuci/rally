@@ -148,9 +148,12 @@ export class NapMatch {
   private order: number[] = [];
   private startAsked = false;
   private readonly rng: () => number;
+  private readonly swarmSeed: () => number;
 
-  constructor(opts: { seed?: number; rules?: Partial<MatchRules> } = {}) {
+  /** `swarmSeed`: where each round's `seed` comes from; without it everything follows from `seed` (tests, bots). */
+  constructor(opts: { seed?: number; swarmSeed?: () => number; rules?: Partial<MatchRules> } = {}) {
     this.rng = mulberry32(opts.seed ?? 1);
+    this.swarmSeed = opts.swarmSeed ?? (() => Math.floor(this.rng() * 4294967296));
     this.rules = { ...DEFAULT_RULES, ...opts.rules };
   }
 
@@ -279,7 +282,7 @@ export class NapMatch {
     const id = this.rules.stage >= 0 ? this.rules.stage : this.order[this.round - 1]!;
     this.mirror = this.rng() < 0.5;
     this.stage = stageAt(id, this.mirror);
-    this.seed = Math.floor(this.rng() * 4294967296);
+    this.seed = this.swarmSeed();
     this.ink = inkFor(this.stage, this.round);
     for (const p of this.players.values()) {
       Object.assign(p, { playing: true, line: [], ready: false, board: null, woke: -1, gained: 0 });
@@ -332,9 +335,14 @@ export class NapMatch {
     }
     this.rank();
   }
-  /** Most points; then most rounds slept through; then whoever came first. Equal points share a place. */
+  /**
+   * Most points; then most rounds slept through; then whoever came first. Equal points share a place. Whoever has not
+   * played a round yet has none (0).
+   */
   private rank(): Player[] {
-    const list = [...this.players.values()].sort((a, b) => b.points - a.points || b.slept - a.slept || a.slot - b.slot);
+    const list = [...this.players.values()]
+      .filter((p) => p.rounds > 0)
+      .sort((a, b) => b.points - a.points || b.slept - a.slept || a.slot - b.slot);
     list.forEach((p, i) => {
       const before = list[i - 1];
       p.place = before && before.points === p.points && before.slept === p.slept ? before.place : i + 1;

@@ -2,6 +2,8 @@ import { MIN_POINTS, Pen, SPACING, encodeLine, type Stage, type Vec2 } from '@ra
 
 /** Lines go out this often while the finger is down, and once more when it lifts. */
 const SEND_EVERY_MS = 250;
+/** … and this often in the last moments, when the next frame may be too late (within `MAX_DRAWS_PER_SECOND`). */
+const SEND_LAST_MS = 50;
 
 /**
  * Your sheet of paper: one stroke at a time, a new one rubs out the old one as soon as it is long enough to be a line.
@@ -15,7 +17,8 @@ export class Pad {
   private ink = 0;
   private dirty = false;
   private sentAt = -Infinity;
-  private last = '';
+  /** What the server has; null: unknown. */
+  private last: string | null = '';
   private readonly send: (line: string) => void;
 
   constructor(send: (line: string) => void) {
@@ -70,9 +73,16 @@ export class Pad {
     this.dirty = true;
     this.sentAt = -Infinity;
   }
-  /** Call every frame: sends the line when it changed, not too often. `now` = right away. */
-  flush(t: number, now = false): void {
-    if (!this.dirty || (!now && t - this.sentAt < SEND_EVERY_MS)) return;
+  /** The connection was away: what was sent meanwhile may be lost, so send the line again. */
+  resend(): void {
+    if (this.last === '' && !this.dirty) return;
+    this.last = null;
+    this.dirty = true;
+    this.sentAt = -Infinity;
+  }
+  /** Call every frame: sends the line when it changed, not too often. `ending`: the time is nearly up. */
+  flush(t: number, ending = false): void {
+    if (!this.dirty || t - this.sentAt < (ending ? SEND_LAST_MS : SEND_EVERY_MS)) return;
     this.dirty = false;
     const line = encodeLine(this.points);
     if (line === this.last) return;
