@@ -143,6 +143,11 @@ button {
 }
 .panel.quiet {
   padding-left: 16px;
+  text-align: center;
+}
+.panel.quiet b,
+.panel.quiet small {
+  grid-column: 1 / -1;
 }
 .panel b {
   font-size: 18px;

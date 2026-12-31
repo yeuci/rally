@@ -424,7 +424,7 @@ function renderHud() {
   const what = the(sim.forbidden);
   switch (sim.phase) {
     case 'pack':
-      panel(`Hide ${what}`, 'The preview shows what the scanner sees', sim.forbidden);
+      panel(`Hide ${what}`, 'Below is what the others will see', sim.forbidden);
       break;
     case 'roll':
       panel(

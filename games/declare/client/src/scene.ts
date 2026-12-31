@@ -144,6 +144,8 @@ const PUFF: Burst = {
   drag: 2.5,
 };
 
+const SKY = new Color(0.55, 0.7, 0.85);
+const WOOD = new Color(0.2, 0.08, 0.04);
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const smooth = (v: number) => v * v * (3 - 2 * v);
 const near = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -202,7 +204,7 @@ export function createDeclareScene(
   const fill = lamp(new Color(0.75, 0.86, 1), 0.7, 50, 42);
 
   const camera = new Entity('camera');
-  camera.addComponent('camera', { fov: FOV, nearClip: 1, farClip: 90, clearColor: new Color(0.55, 0.7, 0.85) });
+  camera.addComponent('camera', { fov: FOV, nearClip: 1, farClip: 90, clearColor: SKY });
   camera.camera!.toneMapping = TONEMAP_NEUTRAL;
   root.addChild(camera);
 
@@ -397,6 +399,7 @@ export function createDeclareScene(
     const packing = next === 'table';
     room.hall.enabled = room.plane.enabled = people.enabled = monitor.enabled = !packing;
     room.table.enabled = table.enabled = viewer.enabled = packing;
+    camera.camera!.clearColor = packing ? WOOD : SKY;
     if (packing) {
       room.beam.enabled = false;
       for (const b of bags) b.entity.enabled = false;
