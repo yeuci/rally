@@ -43,8 +43,8 @@ const MAX_FLUNG = 70;
 const LOOKS: readonly { runner: number; skin: string; parts: Readonly<Record<string, number>> }[] = [
   { runner: 0, skin: '#f3c9a4', parts: { Helmet: 1, Main: 0.86, Black: 0.55, Grey: 0.7 } },
   { runner: 0, skin: '#a56f4a', parts: { Helmet: 1, Main: 0.86, Black: 0.55, Grey: 0.7 } },
-  // The one in front.
-  { runner: 1, skin: '#f3c9a4', parts: { Armor: 1, Armor_Dark: 0.6, Detail: 0.5, Red: 1.4 } },
+  // The one in front. Armor_Dark is the dome of the helmet, most of what one sees from above.
+  { runner: 1, skin: '#f3c9a4', parts: { Armor: 0.8, Armor_Dark: 1.1, Detail: 0.5, Red: 1.4 } },
 ];
 const LEADER = 2;
 const COLORS = {
