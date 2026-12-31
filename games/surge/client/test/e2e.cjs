@@ -224,6 +224,8 @@ async function main() {
     for (const page of [alice, bob]) {
       await page.waitForFunction(() => window.__surge.phase === 'fight', null, { timeout: 15_000 });
     }
+    // Now: on a slow machine the next one may have begun by the time the results are looked at.
+    const match = await probe(alice, 'match');
     await dev(alice, { cmd: 'place', name: 'guest-Bob', x: 0, y: 215 });
     await dev(alice, { cmd: 'place', name: 'guest-Alice', x: 0.2, y: 215 });
     for (const [page, title] of [
@@ -237,7 +239,6 @@ async function main() {
       assert.equal(await page.locator('[data-role="places"] li').count(), 2);
     }
     await alice.screenshot({ path: `${SHOT}-over.png` });
-    const match = await probe(alice, 'match');
     await alice.waitForFunction((m) => window.__surge.match > m, match, { timeout: 15_000 });
     passed('the ring: the bigger crowd won; places and the result line on both pages; the next match follows');
 
