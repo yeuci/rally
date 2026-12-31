@@ -141,7 +141,8 @@ describe('NorthdaleRoom', () => {
     sendRaw(alice, 'input', input(2));
     sendRaw(alice, 'dev', { cmd: 'night', n: 3 });
     await waitFor(() => view(alice).phase === 'night' && view(alice).night === 3, 'night 3');
-    assert.ok(fx.some((e) => e.k === 'night' && e.n === 3));
+    // State patches and fx messages travel separately: either may land first.
+    await waitFor(() => fx.some((e) => e.k === 'night' && e.n === 3), 'the night 3 effect');
     const me = server.match.players.get(alice.sessionId)!;
     sendRaw(alice, 'dev', { cmd: 'spawn', kind: ZombieKind.chubby, x: me.x + 3, y: me.y - 3 });
     await waitFor(() => view(alice).zombies.size === 1, 'a chubby');
@@ -178,7 +179,9 @@ describe('NorthdaleRoom', () => {
     await waitFor(() => view(b.room).players.get(a.room.sessionId)!.revive > 30, 'reviving');
     await waitFor(() => alice.life === 'alive', 'revived', 5000);
     assert.equal(alice.hp, 40);
-    assert.ok(b.fx.some((e) => e.k === 'revive'));
+    // The revive effect is broadcast in the tick that revives Alice: the server's state shows it at once, while the
+    // message is still on its way to Bob's client.
+    await waitFor(() => b.fx.some((e) => e.k === 'revive'), 'Bob sees the revive');
   });
 
   it('reports the run: best-run nights and kills, an escape on the total board; guests get the notice', async () => {
@@ -232,7 +235,10 @@ describe('NorthdaleRoom', () => {
     await waitFor(() => ann.results.length === 1 && zed.results.length === 1, 'result messages');
     assert.equal(ann.results[0]!.recorded, true);
     assert.deepEqual(zed.results[0], { matchId: r.matchId, recorded: false, reason: 'guest' });
-    assert.ok(ann.fx.some((e) => e.k === 'escape') && ann.fx.some((e) => e.k === 'over' && e.e));
+    await waitFor(
+      () => ann.fx.some((e) => e.k === 'escape') && ann.fx.some((e) => e.k === 'over' && e.e),
+      'the escape and game-over effects',
+    );
   });
 
   it('private rooms wait for `start`; a late joiner spawns at the safehouse', async () => {
