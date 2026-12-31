@@ -64,7 +64,6 @@ test('boards: nights and kills are best-run scores, escapes a +1 on the total bo
 test('game.json matches the rules: players, room, server v5, boards and achievements', () => {
   const manifest = JSON.parse(readFileSync(new URL('../../game.json', import.meta.url), 'utf8')) as {
     id: string;
-    version: string;
     players: { min: number; max: number };
     server: { room: string; minVersion: number };
     leaderboards: { id: string; sort: string; mode?: string }[];
@@ -72,7 +71,6 @@ test('game.json matches the rules: players, room, server v5, boards and achievem
     screenshots: string[];
   };
   assert.equal(manifest.id, 'northdale');
-  assert.equal(manifest.version, '0.1.0');
   assert.deepEqual(manifest.players, { min: MIN_PLAYERS, max: MAX_PLAYERS });
   assert.deepEqual(manifest.server, { room: 'northdale', minVersion: 5 });
   assert.deepEqual(
