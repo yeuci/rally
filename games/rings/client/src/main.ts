@@ -22,15 +22,19 @@ import {
   FRESH,
   dailyText,
   finishDay,
+  finishLevel,
   isSunday,
+  keepDay,
   msToNext,
   openDay,
   parseProgress,
   puzzleNumber,
+  sentDay,
   streakNow,
   weekday,
   type Progress,
 } from './daily.ts';
+import { notches, type Spot } from './grip.ts';
 import { applyLowFx } from './lowfx.ts';
 import { PRACTICE } from './puzzles.ts';
 import { Puzzle, decode, type Move } from './rings.ts';
@@ -121,8 +125,25 @@ const save = createSave<Progress>(
   rally,
   'progress',
   { ...FRESH },
-  { debounceMs: 600, parse: parseProgress, onError: (err) => console.warn('[rings] save failed', err) },
+  {
+    debounceMs: 600,
+    parse: parseProgress,
+    onError: (err) => {
+      if (!save.loaded) loadFailed = true;
+      console.warn('[rings] save failed', err);
+    },
+  },
 );
+let loadFailed = false;
+/** What was played before is known. If not, today's puzzle has to wait: a second go would look like the first. */
+const known = () => !loadFailed || save.version > 0;
+/** Read the save after all: writing nothing on top of a slot that turns out to exist merges with what is in it. */
+async function readAgain(): Promise<boolean> {
+  if (known()) return true;
+  save.update(() => {});
+  await save.flush();
+  return known();
+}
 const solo = createSolo(rally, { user: () => rally.context?.user ?? null });
 const audio = createAudio();
 const metrics = createFrameMetrics(2000);
@@ -153,6 +174,7 @@ const lifecycle = createLifecycle(rally, app, {
     ui.paused.hidden = true;
     audio.resume();
     metrics.reset();
+    void catchUp();
   },
   onExitRequested: async () => {
     clearInterval(telemetryTimer);
@@ -195,11 +217,9 @@ const settings = bindSettings(rally, applySettings);
 /** Note where the puzzle of the day stands: it is one go, also when the app closes in the middle. */
 function keep() {
   if (mode !== 'daily' || puzzle.solved || save.data.points !== null || save.data.day !== number) return;
-  save.update((d) => {
-    d.state = puzzle.state;
-    d.moves = puzzle.moves;
-    d.seconds = Math.floor(seconds);
-  });
+  const day = number;
+  const go = { state: puzzle.state, moves: puzzle.moves, seconds: Math.floor(seconds) };
+  save.update((d) => keepDay(d, day, go));
 }
 
 function lay(text: string) {
@@ -213,7 +233,17 @@ function lay(text: string) {
   choose(null);
 }
 
-function playDaily() {
+let asking = false;
+async function playDaily() {
+  if (!known()) {
+    if (asking) return;
+    asking = true;
+    await readAgain();
+    asking = false;
+    // Unknown still: the menu says so. Otherwise it now says what there is to play.
+    if (mode === 'menu') showMenu();
+    return;
+  }
   const today = puzzleNumber(now());
   number = today;
   if (save.data.day === today && save.data.points !== null) {
@@ -281,6 +311,12 @@ function renderMenu() {
   const d = save.data;
   const done = d.day === today && d.points !== null;
   const text = (a: HTMLElement, s: string) => a.textContent === s || (a.textContent = s);
+  if (!known()) {
+    text(ui.playLabel, asking ? 'Loading …' : 'Try again');
+    text(ui.playSub, 'Your progress did not load');
+    text(ui.streak, '');
+    return;
+  }
   text(ui.playLabel, done ? 'See the results' : d.day === today && d.moves ? 'Go on' : "Play today's puzzle");
   text(ui.playSub, `${weekday(today)} · No. ${today}`);
   const run = streakNow(d, today);
@@ -310,10 +346,15 @@ function turn(i: number, dir: 1 | -1) {
   else keep();
 }
 
+/** All from the save, so that one the host could not take is found again at the next start. */
 const ACHIEVEMENTS: { key: string; title: string; earned: (d: Progress) => boolean }[] = [
   { key: 'first_solve', title: 'Loose Ends', earned: (d) => d.solved > 0 },
-  { key: 'perfect', title: 'Not a Turn Wasted', earned: () => mode === 'daily' && puzzle.moves === solution.length },
-  { key: 'sunday', title: 'Sunday Best', earned: () => mode === 'daily' && isSunday(number) },
+  {
+    key: 'perfect',
+    title: 'Not a Turn Wasted',
+    earned: (d) => d.points !== null && d.moves === decode(dailyText(d.day)).solution.length,
+  },
+  { key: 'sunday', title: 'Sunday Best', earned: (d) => d.points !== null && isSunday(d.day) },
   { key: 'streak_3', title: 'Three in a Row', earned: (d) => d.bestStreak >= 3 },
   { key: 'streak_7', title: 'A Whole Week', earned: (d) => d.bestStreak >= 7 },
   {
@@ -323,21 +364,20 @@ const ACHIEVEMENTS: { key: string; title: string; earned: (d: Progress) => boole
   },
 ];
 
+/** Unlock what the save says was earned; the titles of those that are new. */
+async function claim(): Promise<string[]> {
+  const earned = ACHIEVEMENTS.filter((a) => a.earned(save.data));
+  const all = await Promise.all(earned.map(async (a) => ({ a, r: await solo.unlock(a.key) })));
+  return all.filter((u) => u.r.unlocked && !u.r.alreadyHad).map((u) => u.a.title);
+}
+
 function solved() {
   choose(null);
   tip('');
-  if (mode === 'daily') save.update((d) => finishDay(d, puzzle.moves, seconds, solution.length));
-  else {
-    save.update((d) => {
-      const best = [...d.practice];
-      for (let i = best.length; i <= number; i++) best[i] = 0;
-      best[number] = Math.min(best[number] || Infinity, puzzle.moves);
-      d.practice = best;
-    });
-  }
-  const earned = ACHIEVEMENTS.filter((a) => a.earned(save.data));
-  void Promise.all(earned.map(async (a) => ({ a, r: await solo.unlock(a.key) }))).then((all) => {
-    const fresh = all.filter((u) => u.r.unlocked && !u.r.alreadyHad).map((u) => u.a.title);
+  const [no, moves, time, par] = [number, puzzle.moves, seconds, solution.length];
+  if (mode === 'daily') save.update((d) => finishDay(d, no, moves, time, par));
+  else save.update((d) => finishLevel(d, no, moves));
+  void claim().then((fresh) => {
     ui.unlocked.textContent = `Unlocked: ${fresh.join(' · ')}`;
     ui.unlocked.hidden = !fresh.length;
   });
@@ -347,17 +387,24 @@ function solved() {
 }
 
 let sending: Promise<void> = Promise.resolve();
-/** Points to the board of their day; tried again at the next start when it did not work. */
+/** Points to the board of their day; tried again a little later, on resume and at the next start if it did not work. */
 async function send() {
   const { day, points } = save.data;
   if (points === null || !save.data.unsent) return;
   // The board is the server's day: yesterday's points do not belong on today's.
   const late = day !== puzzleNumber(now());
   const r = late ? null : await solo.submit(BOARD, points);
-  if (r?.error || save.data.day !== day) return;
-  save.update((d) => {
-    d.unsent = false;
-  });
+  // The server can also say no without an error (the app was opened a moment ago, or more than a day ago). Then `best`
+  // is not ours yet.
+  if (r && (r.error || !(r.accepted || (r.best !== null && r.best >= points)))) return;
+  save.update((d) => sentDay(d, day));
+}
+/** Whatever could not be sent, once more; the results on screen then show it. */
+async function catchUp() {
+  if (!save.loaded || !save.data.unsent) return;
+  await sending;
+  await (sending = send());
+  if (!save.data.unsent && !ui.done.hidden && !ui.board.hidden) void renderBoard(boardScope);
 }
 
 // --- results -----------------------------------------------------------------------------------------
@@ -382,7 +429,9 @@ function showDone(daily: boolean) {
   if (daily) void renderBoard('friends');
 }
 
+let boardScope: 'friends' | 'global' = 'friends';
 async function renderBoard(scope: 'friends' | 'global') {
+  boardScope = scope;
   const token = ++boardToken;
   ui.tabFriends.setAttribute('aria-pressed', String(scope === 'friends'));
   ui.tabGlobal.setAttribute('aria-pressed', String(scope === 'global'));
@@ -406,10 +455,11 @@ async function renderBoard(scope: 'friends' | 'global') {
 // --- input -----------------------------------------------------------------------------------------
 const playing = () => mode === 'daily' || mode === 'practice';
 const canTurn = () => playing() && !puzzle.solved && !lifecycle.isPaused && !lifecycle.isExiting;
-let grip: { ring: number; angle: number; past: number } | null = null;
-const angleAt = (ring: number, x: number, y: number) => {
+let grip: { ring: number; at: Spot; past: number } | null = null;
+/** A place on the screen as `grip.ts` wants it: from the ring's middle, in radii, y up. */
+const around = (ring: number, x: number, y: number): Spot => {
   const c = scene.at(ring);
-  return (Math.atan2(c.y - y, x - c.x) / Math.PI) * 6;
+  return { x: (x - c.x) / c.r, y: (c.y - y) / c.r };
 };
 function letGo() {
   grip = null;
@@ -423,19 +473,20 @@ createInput(
       const ring = canTurn() ? scene.pick(e.startX, e.startY) : null;
       if (ring === null) return;
       choose(ring);
-      grip = { ring, angle: angleAt(ring, e.startX, e.startY), past: 0 };
+      grip = { ring, at: around(ring, e.startX, e.startY), past: 0 };
     },
     onDrag: (e) => {
       if (!grip || !canTurn()) return letGo();
-      const a = angleAt(grip.ring, e.x, e.y);
-      grip.past += ((a - grip.angle + 18) % 12) - 6;
-      grip.angle = a;
+      const at = around(grip.ring, e.x, e.y);
+      grip.past += notches(grip.at, at);
+      grip.at = at;
       while (grip && Math.abs(grip.past) >= SNAP) {
         const dir = grip.past > 0 ? 1 : -1;
         grip.past -= dir;
+        const { left } = puzzle;
         turn(grip.ring, dir);
-        // Gone, or something came off: the next notch would be a different puzzle.
-        if (!puzzle.on[grip.ring]) letGo();
+        // Something came off: the next notch would be a move in a different puzzle.
+        if (puzzle.left < left) letGo();
       }
       if (grip) scene.preview(grip.ring, grip.past);
     },
@@ -486,13 +537,15 @@ ui.solution.addEventListener('click', () => {
   shownMoves = puzzle.moves;
   playSolution();
 });
-ui.play.addEventListener('click', playDaily);
+ui.play.addEventListener('click', () => void playDaily());
 ui.practice.addEventListener('click', () => playPractice());
-ui.again.addEventListener('click', () => playPractice());
+ui.again.addEventListener('click', () => (dayIsOver() ? void playDaily() : playPractice()));
 ui.tabFriends.addEventListener('click', () => void renderBoard('friends'));
 ui.tabGlobal.addEventListener('click', () => void renderBoard('global'));
 
 // --- every frame ---------------------------------------------------------------------------------------
+/** The results on screen are of an earlier day: there is a new puzzle to play. */
+const dayIsOver = () => !ui.done.hidden && !ui.board.hidden && save.data.day < puzzleNumber(now());
 function renderHud() {
   const table = mode !== 'menu';
   ui.top.hidden = !table;
@@ -505,8 +558,10 @@ function renderHud() {
   if (!table) {
     if (!ui.menu.hidden) renderMenu();
     const left = Math.ceil(msToNext(now()) / 60_000);
-    const text = `Next puzzle in ${Math.floor(left / 60)} h ${left % 60} min`;
+    const over = dayIsOver();
+    const text = over ? "Today's puzzle is ready" : `Next puzzle in ${Math.floor(left / 60)} h ${left % 60} min`;
     if (ui.next.textContent !== text) ui.next.textContent = text;
+    if (over && ui.again.textContent !== 'Play it') ui.again.textContent = 'Play it';
     return;
   }
   const daily = mode === 'daily' || (mode === 'solution' && shownFor === 'daily');
@@ -591,9 +646,15 @@ async function boot() {
   readyMs = Math.round(performance.now() - bootStart);
   // Only now: today's puzzle is one go, so what was played of it has to be known first.
   await saved;
+  if (!known()) await readAgain();
   sending = send();
   showMenu();
   loader.done();
+  // The server takes no points in the first seconds of a launch; by now it does.
+  setTimeout(() => {
+    void catchUp();
+    if (save.data.solved) void claim();
+  }, 5000);
 }
 
 boot().catch((err) => {
@@ -639,11 +700,7 @@ if (import.meta.env.DEV) {
       return { ...save.data };
     },
     /** CSS px of a ring's middle and its radius. */
-    at(i: number) {
-      const c = scene.at(i);
-      const other = scene.at(puzzle.neighbours(i)[0] ?? i);
-      return { ...c, r: Math.hypot(other.x - c.x, other.y - c.y) / Math.sqrt(3) };
-    },
+    at: (i: number) => scene.at(i),
     turn,
     /** Move the calendar by whole days. */
     travel(days: number) {

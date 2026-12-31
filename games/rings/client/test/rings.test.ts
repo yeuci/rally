@@ -4,15 +4,19 @@ import {
   FRESH,
   dailyText,
   finishDay,
+  finishLevel,
   isSunday,
+  keepDay,
   msToNext,
   openDay,
   parseProgress,
   points,
   puzzleNumber,
+  sentDay,
   streakNow,
   weekday,
 } from '../src/daily.ts';
+import { notches, ringAt } from '../src/grip.ts';
 import { DAILY, PRACTICE } from '../src/puzzles.ts';
 import { Puzzle, decode, encode, linksOf, solve } from '../src/rings.ts';
 
@@ -145,20 +149,70 @@ test('progress: the first go counts, days in a row, and what a save may contain'
   Object.assign(p, { state: '12.', moves: 2, seconds: 9 });
   openDay(p, 3);
   assert.equal(p.moves, 2, 'opened again: still under way');
-  finishDay(p, 9, 61.7, 8);
+  finishDay(p, 3, 9, 61.7, 8);
   assert.deepEqual([p.points, p.unsent, p.streak, p.seconds], [954, true, 1, 61]);
-  finishDay(p, 8, 1, 8);
+  finishDay(p, 3, 8, 1, 8);
   assert.equal(p.points, 954, 'no second go');
   openDay(p, 4);
   assert.deepEqual([p.points, p.moves, p.state], [null, 0, '']);
-  finishDay(p, 8, 1, 8);
+  finishDay(p, 4, 8, 1, 8);
   assert.equal(p.streak, 2);
   assert.equal(streakNow(p, 5), 2, 'today is still to come');
   assert.equal(streakNow(p, 6), 0, 'a day missed');
   openDay(p, 6);
-  finishDay(p, 8, 1, 8);
+  finishDay(p, 6, 8, 1, 8);
   assert.deepEqual([p.streak, p.bestStreak, p.solved], [1, 2, 3]);
   assert.deepEqual(parseProgress(p), p);
   assert.deepEqual(parseProgress(null), FRESH);
   assert.deepEqual(parseProgress({ day: -1, points: 'x', practice: [3, NaN] }), { ...FRESH, practice: [3, 0] });
+});
+
+test('progress: an update about another day than the save leaves it alone', () => {
+  const p = { ...FRESH };
+  openDay(p, 5);
+  keepDay(p, 4, { state: '123', moves: 7, seconds: 7 });
+  finishDay(p, 4, 7, 7, 7);
+  assert.deepEqual([p.moves, p.points, p.solved], [0, null, 0]);
+  keepDay(p, 5, { state: '123', moves: 7, seconds: 7 });
+  assert.deepEqual([p.state, p.moves], ['123', 7]);
+  finishDay(p, 5, 8, 9, 8);
+  keepDay(p, 5, { state: '1', moves: 1, seconds: 1 });
+  assert.equal(p.moves, 8, 'solved is solved');
+  sentDay(p, 4);
+  assert.equal(p.unsent, true);
+  sentDay(p, 5);
+  assert.equal(p.unsent, false);
+  finishLevel(p, 2, 6);
+  finishLevel(p, 2, 9);
+  assert.deepEqual(p.practice, [0, 0, 6]);
+});
+
+test('a finger takes the ring whose bar it is on, else the nearest', () => {
+  // Linked rings: their middles are √3 radii apart.
+  const row = [
+    { x: 0, y: 0 },
+    { x: Math.sqrt(3), y: 0 },
+  ];
+  assert.equal(ringAt(row, { x: 0.2, y: 0.1 }), 0);
+  assert.equal(ringAt(row, { x: 1, y: 0 }), 0, 'its bar, though it is nearer to the other middle');
+  assert.equal(ringAt(row, { x: Math.sqrt(3) - 1, y: 0 }), 1);
+  assert.equal(ringAt([null, row[1]!], { x: 0.2, y: 0.1 }), null, 'gone');
+  assert.equal(ringAt(row, { x: -1.3, y: 0 }), 0, 'just outside');
+  assert.equal(ringAt(row, { x: -1.5, y: 0 }), null);
+});
+
+test('going round a ring counts, passing its middle does not', () => {
+  const at = (deg: number, r = 0.8) => ({
+    x: Math.cos((deg * Math.PI) / 180) * r,
+    y: Math.sin((deg * Math.PI) / 180) * r,
+  });
+  assert.ok(Math.abs(notches(at(20), at(50)) - 1) < 1e-9);
+  assert.ok(Math.abs(notches(at(170), at(-160)) - 1) < 1e-9, 'over the seam');
+  assert.ok(Math.abs(notches(at(-170), at(160)) + 1) < 1e-9);
+  assert.equal(notches(at(10), at(190)), 0, 'straight across, in one go');
+  let sum = 0;
+  for (let i = 0; i < 40; i++)
+    sum += Math.abs(notches({ x: -0.8 + i * 0.04, y: 0.07 }, { x: -0.76 + i * 0.04, y: 0.07 }));
+  assert.ok(sum < 0.6, `a swipe past the middle is no move: ${sum}`);
+  assert.equal(notches({ x: 0.05, y: 0 }, { x: -0.2, y: 0.2 }), 0, 'from the middle');
 });

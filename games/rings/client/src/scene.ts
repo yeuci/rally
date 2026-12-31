@@ -11,6 +11,7 @@ import {
   Vec3,
 } from 'playcanvas';
 import { Geo, type RGB, hex, mix, shade } from './geo.ts';
+import { ringAt } from './grip.ts';
 import { type Puzzle, NOTCHES } from './rings.ts';
 
 const FOV = 22;
@@ -135,7 +136,7 @@ export interface RingScene {
   /** The ring a finger at CSS px (x, y) means. */
   pick(x: number, y: number): number | null;
   /** CSS px of ring `i`'s middle. */
-  at(i: number): { x: number; y: number };
+  at(i: number): { x: number; y: number; r: number };
   setMargins(top: number, bottom: number): void;
   setShadows(on: boolean): void;
   /** Dev only (store art): closer and turned. */
@@ -368,24 +369,14 @@ export function createRingScene(app: Application, opts: { shadows?: boolean } = 
       const { w, h } = css();
       const wx = (x - w / 2) / ppu;
       const wy = (h / 2 - y) / ppu + camY;
-      let best: number | null = null;
-      let d = R + 0.35;
-      puzzle.start.forEach((_, i) => {
-        if (!puzzle!.on[i]) return;
-        const m = middle(i);
-        const at = Math.hypot(m.x - wx, m.y - wy);
-        if (at < d) {
-          d = at;
-          best = i;
-        }
-      });
-      return best;
+      const spots = puzzle.start.map((_, i) => (puzzle!.on[i] ? { x: middle(i).x / R, y: middle(i).y / R } : null));
+      return ringAt(spots, { x: wx / R, y: wy / R });
     },
     at(i) {
       const m = middle(i);
       const { w, h } = css();
       v.set(m.x, m.y, 0);
-      return { x: w / 2 + v.x * ppu, y: h / 2 - (v.y - camY) * ppu };
+      return { x: w / 2 + v.x * ppu, y: h / 2 - (v.y - camY) * ppu, r: R * ppu };
     },
     setMargins(top, bottom) {
       margins = { top, bottom };

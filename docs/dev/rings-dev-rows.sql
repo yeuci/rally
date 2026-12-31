@@ -5,7 +5,7 @@
 -- game server needed. The
 -- real publish adds 0.1.0 next to this -dev version and repoints current_version_id.
 insert into public.games (id,title,description,genres,screenshots,icon_url,cover_url,engine,orientation,min_players,max_players,modes,age_rating,min_app_version,status)
-values ('rings','Unlink','One puzzle a day, the same for everyone. Turn a ring and the rings it is linked with turn the other way. Line up the gaps and they slip apart, until nothing is left. Your first go counts: fewest moves wins, and your friends are on the board. Mondays are gentle. Sundays are not.',array['puzzle','casual']::text[],'{}'::text[],null,null,'playcanvas','portrait',1,1,array['solo']::public.game_mode[],'4+','undefined','published')
+values ('rings','Unlink','One puzzle a day, the same for everyone. Turn a ring and the rings it is linked with turn the other way. Line up the gaps and they slip apart, until nothing is left. Your first go counts: fewest moves wins, and your friends are on the board. Mondays are gentle. Sundays are not.',array['puzzle','casual']::text[],'{}'::text[],null,null,'playcanvas','portrait',1,1,array['solo']::public.game_mode[],'4+','0.0.0','published')
 on conflict (id) do update set title=excluded.title, description=excluded.description, genres=excluded.genres, min_players=excluded.min_players, max_players=excluded.max_players, modes=excluded.modes, age_rating=excluded.age_rating, status='published';
 
 insert into public.game_versions (game_id,version,entry_url,manifest,sha256,size_bytes)

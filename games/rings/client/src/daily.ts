@@ -92,9 +92,19 @@ export function openDay(p: Progress, day: number): void {
   Object.assign(p, { day, state: '', moves: 0, seconds: 0, points: null, unsent: false });
 }
 
+/*
+ * What follows runs inside `save.update`, and once more on top of whatever another device wrote in the meantime. So it
+ * takes the day it is about, and leaves alone a save that is about another one.
+ */
+
+/** Where the go at `day`'s puzzle stands. */
+export function keepDay(p: Progress, day: number, go: Pick<Progress, 'state' | 'moves' | 'seconds'>): void {
+  if (p.day === day && p.points === null) Object.assign(p, go);
+}
+
 /** The day's puzzle is solved. Only the first time counts. */
-export function finishDay(p: Progress, moves: number, seconds: number, par: number): void {
-  if (p.points !== null) return;
+export function finishDay(p: Progress, day: number, moves: number, seconds: number, par: number): void {
+  if (p.day !== day || p.points !== null) return;
   p.points = points(moves, par, seconds);
   p.moves = moves;
   p.seconds = Math.floor(seconds);
@@ -104,4 +114,17 @@ export function finishDay(p: Progress, moves: number, seconds: number, par: numb
   p.streak = p.solvedDay === p.day - 1 ? p.streak + 1 : 1;
   p.bestStreak = Math.max(p.bestStreak, p.streak);
   p.solvedDay = p.day;
+}
+
+/** The points of `day` reached the board, or came too late for it. */
+export function sentDay(p: Progress, day: number): void {
+  if (p.day === day) p.unsent = false;
+}
+
+/** Practice level `level` solved in `moves`. */
+export function finishLevel(p: Progress, level: number, moves: number): void {
+  const best = [...p.practice];
+  for (let i = best.length; i <= level; i++) best[i] = 0;
+  best[level] = Math.min(best[level] || Infinity, moves);
+  p.practice = best;
 }

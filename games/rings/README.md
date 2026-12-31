@@ -37,7 +37,8 @@ In the Rally app, with the dev server running on a PC the phone can reach: Profi
 A day starts at 00:00 UTC, because the `daily` leaderboard does. No. 1 is Monday 28 December 2026 (`daily.ts`). The
 day comes from the phone's clock. The points go to the server's day, so a puzzle finished after midnight counts for the
 days in a row, but its points are not sent: they do not belong on the new board. Points that could not be sent are sent
-at the next start on the same day.
+a little later, or at the next start on the same day. When the save does not load, the puzzle of the day waits until it
+does: a second go would look like the first.
 
 `client/src/puzzles.ts` holds 728 puzzles (104 weeks), then the list starts again. `scripts/make-puzzles.ts` writes it:
 random tangles, solved breadth first, kept when the shortest solution is as long as that weekday asks. It takes a

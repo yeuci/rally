@@ -246,6 +246,14 @@ async function main() {
     assert.deepEqual(saved.practice, [2]);
     console.log(`✓ the next day: no. ${no + 1}, perfect, ${best} points, 2 days in a row`);
 
+    // The results stay open overnight: they lead to the new puzzle.
+    await game(page, 'travel(1)');
+    await shows(page, '#next', "Today's puzzle is ready");
+    await shows(page, '#again', 'Play it');
+    await page.click('#again');
+    await page.waitForFunction((n) => window.__rings.mode === 'daily' && window.__rings.number === n, no + 2);
+    console.log('✓ results left open overnight lead to the next puzzle');
+
     // 8. exitRequested → the game saves and calls exit("host").
     await panel(true);
     if (!(await page.isVisible('#rally-dev-harness >> button[data-action="exitRequested"]'))) await togglePanel();
@@ -266,6 +274,53 @@ async function main() {
     await standalone.click('#play');
     await standalone.waitForFunction(() => window.__rings.mode === 'daily');
     console.log("✓ ?nohost → today's puzzle standalone");
+
+    // 10. A save that does not load is no second go: today's puzzle waits until it does.
+    const other = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const flaky = await other.newPage();
+    flaky.setDefaultTimeout(10_000);
+    flaky.on('pageerror', (e) => errors.push(e.message));
+    const open = async () => {
+      await flaky.goto(`${RINGS_URL}?lowfx=1`);
+      await flaky.waitForSelector('#loading', { state: 'hidden', timeout: 60_000 });
+      await flaky.evaluate(() => (document.getElementById('rally-dev-harness').style.display = 'none'));
+    };
+    const SAVE = 'rally-harness:save:rings:progress';
+    await open();
+    await flaky.click('#play');
+    const turn = (await game(flaky, 'solution'))[0];
+    await press(flaky, turn.ring, -turn.dir);
+    const went = await game(flaky, 'puzzle.state');
+    await flaky.waitForFunction(
+      ([k, st]) => JSON.parse(localStorage.getItem(k) || 'null')?.data?.state === st,
+      [SAVE, went],
+    );
+    // The fake host takes storage that throws for an empty one, so the entry itself has to fail: it answers INTERNAL.
+    await flaky.addInitScript((k) => {
+      const { getItem } = Storage.prototype;
+      const { parse } = JSON;
+      const away = {
+        get version() {
+          throw new Error('the save is away');
+        },
+      };
+      Storage.prototype.getItem = function (key) {
+        return key === k && !window.__saveBack ? '"away"' : getItem.call(this, key);
+      };
+      JSON.parse = (text, ...rest) => (text === '"away"' ? away : parse(text, ...rest));
+    }, SAVE);
+    await open();
+    await shows(flaky, '#play-label', 'Try again');
+    await flaky.click('#play');
+    await shows(flaky, '#play-label', 'Try again');
+    assert.equal(await game(flaky, 'mode'), 'menu');
+    await flaky.evaluate(() => (window.__saveBack = true));
+    await flaky.click('#play');
+    await shows(flaky, '#play-label', 'Go on');
+    await flaky.click('#play');
+    assert.deepEqual([await game(flaky, 'puzzle.state'), await game(flaky, 'puzzle.moves')], [went, 1]);
+    await other.close();
+    console.log('✓ a save that did not load: no new go, and the old one is there once it does');
 
     const unexpected = errors.filter((e) => !/WebGPU|GPU stall|favicon/i.test(e));
     assert.deepEqual(unexpected, [], 'no page errors');
