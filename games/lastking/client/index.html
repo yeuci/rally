@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#2b2440" />
+    <title>Last King</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <canvas id="stage" aria-label="Last King game"></canvas>
+    <div id="hud" aria-live="polite">
+      <div id="tags" class="tags"></div>
+      <div id="turn" class="turn" hidden>
+        <div id="turn-name" class="turn-name"></div>
+        <div class="timer"><i id="timer-bar"></i></div>
+      </div>
+      <div id="big" class="big-text"></div>
+      <div id="controls" class="controls" hidden>
+        <div id="hint" class="hint">Tap a chamber to choose its pin</div>
+        <button id="pull" class="pull" type="button" disabled>Pull the pin</button>
+      </div>
+
+      <section id="setup" class="card setup" hidden>
+        <div class="title">Last King</div>
+        <div class="sub">Pull pins. Send the lava to someone else.</div>
+        <div id="seats" class="seats"></div>
+        <button id="add-seat" class="ghost" type="button">+ Add a king</button>
+        <button id="start" class="primary" type="button">Start</button>
+      </section>
+
+      <section id="over" class="card" hidden>
+        <div id="over-title" class="title">You win!</div>
+        <ol id="over-places" class="places"></ol>
+        <div id="over-stats" class="stats"></div>
+        <div id="over-board" class="board">Leaderboard …</div>
+        <div id="over-unlocked" class="unlocked" hidden></div>
+        <button id="again" class="primary" type="button">Play again</button>
+        <button id="change" class="ghost" type="button">Change players</button>
+      </section>
+
+      <div id="paused" class="veil" hidden><div class="veil-title">Paused</div></div>
+      <div id="loading" class="veil solid">
+        <div class="veil-title">Last King</div>
+        <div class="loadbar"><i id="loading-bar"></i></div>
+        <div id="loading-label" class="veil-label"></div>
+        <div id="loading-detail" class="veil-label"></div>
+      </div>
+    </div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,63 @@
+{
+  "id": "nap",
+  "version": "0.1.0",
+  "title": "Do Not Disturb",
+  "description": "The cub is asleep and the bees are awake. Everyone gets the same scene and a little ink: draw one line, let go, and watch it fall into place before the swarm arrives. Less ink every round. 2–8 players.",
+  "genres": ["party", "puzzle", "drawing"],
+  "icon": "art/icon.webp",
+  "cover": "art/cover.webp",
+  "feature": "art/feature.webp",
+  "screenshots": ["art/shot-1.webp", "art/shot-2.webp", "art/shot-3.webp"],
+  "engine": "playcanvas",
+  "entry": "index.html",
+  "orientation": "portrait",
+  "players": { "min": 2, "max": 8 },
+  "modes": ["quick", "browser", "private"],
+  "server": { "room": "nap", "minVersion": 9 },
+  "sdk": "^0.1",
+  "ageRating": "4+",
+  "leaderboards": [
+    { "id": "wins", "sort": "desc", "mode": "total" },
+    { "id": "score", "sort": "desc", "maxScorePerMinute": 1050 }
+  ],
+  "achievements": [
+    { "key": "first_win", "title": "Lullaby", "hidden": false, "description": "Win a match.", "icon": "🏆" },
+    {
+      "key": "deep_sleep",
+      "title": "Deep Sleep",
+      "hidden": false,
+      "description": "Sleep through all six rounds of a match.",
+      "icon": "😴"
+    },
+    {
+      "key": "thrifty",
+      "title": "Thrifty",
+      "hidden": false,
+      "description": "Sleep through a round with more than half of the ink left.",
+      "icon": "🖋️"
+    },
+    {
+      "key": "hard_hat",
+      "title": "Hard Hat",
+      "hidden": false,
+      "description": "Sleep through falling acorns.",
+      "icon": "🌰"
+    },
+    {
+      "key": "light_sleeper",
+      "title": "Not a Light Sleeper",
+      "hidden": false,
+      "description": "Sleep through one of the hardest stages.",
+      "icon": "🐝"
+    },
+    {
+      "key": "sole_snorer",
+      "title": "Sole Snorer",
+      "hidden": false,
+      "description": "Be the only one still asleep in a round of three or more.",
+      "icon": "💤"
+    }
+  ],
+  "capabilities": [],
+  "minAppVersion": "0.0.0"
+}

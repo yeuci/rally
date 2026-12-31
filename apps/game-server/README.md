@@ -2,12 +2,16 @@
 
 The single Colyseus deployment (architecture §6). One Room class per game, registered in `src/registry.ts`:
 
-| Room      | Class                  | Game                                                                    |
-| --------- | ---------------------- | ----------------------------------------------------------------------- |
-| `hello`   | `rooms/HelloRoom.ts`   | games/spike (M0 round-trip room, a RallyRoom)                           |
-| `sumo`    | `rooms/SumoRoom.ts`    | games/sumo (rules in `@rally/game-sumo-server`)                         |
-| `overrun` | `rooms/OverrunRoom.ts` | games/overrun (rules in `@rally/game-overrun-server`; server v3, 1–4 p) |
-| `gunrun`  | `rooms/GunRunRoom.ts`  | games/gunrun (rules in `@rally/game-gunrun-server`; server v4, 2–8 p)   |
+| Room        | Class                    | Game                                                                        |
+| ----------- | ------------------------ | --------------------------------------------------------------------------- |
+| `hello`     | `rooms/HelloRoom.ts`     | games/spike (M0 round-trip room, a RallyRoom)                               |
+| `sumo`      | `rooms/SumoRoom.ts`      | games/sumo (rules in `@rally/game-sumo-server`)                             |
+| `overrun`   | `rooms/OverrunRoom.ts`   | games/overrun (rules in `@rally/game-overrun-server`; server v3, 1–4 p)     |
+| `gunrun`    | `rooms/GunRunRoom.ts`    | games/gunrun (rules in `@rally/game-gunrun-server`; server v4, 2–8 p)       |
+| `surge`     | `rooms/SurgeRoom.ts`     | games/surge (rules in `@rally/game-surge-server`; server v6, 2–8 p)         |
+| `outnumber` | `rooms/OutnumberRoom.ts` | games/outnumber (rules in `@rally/game-outnumber-server`; server v7, 2–8 p) |
+| `keep`      | `rooms/KeepRoom.ts`      | games/keep (rules in `@rally/game-keep-server`; server v8, 1–4 p)           |
+| `nap`       | `rooms/NapRoom.ts`       | games/nap (rules in `@rally/game-nap-server`; server v9, 2–8 p)             |
 
 ```bash
 pnpm dev:server                          # tsx watch src/dev.ts (NODE_ENV=development), http://localhost:2567
@@ -207,6 +211,29 @@ the ladder and kills of everyone in `details`. Quick-play rooms are topped up wi
 bots never appear in a result (not in `players`, not on a board). `matchId` is `<roomId>:<match number>`. Hitscan and
 stabs are lag-compensated (each input carries the tick the client was drawing; see games/gunrun/README.md). Its dev
 message (dev rules only) sets bots, rules, rungs, kills, positions, damage, god mode, and starts or ends a match.
+
+**Crowd Surge** (`SERVER_VERSION` 6 adds the room; `server.minVersion` 6) reports like Gun Run: `winnerUserId` = the
+signed-in winner, `leaderboardDeltas` `{ wins }` (a `total` board), `leaderboardScores` `{ crowd }` per signed-in player
+(the size of the crowd they reached the ring with, a best board), six achievement keys. Quick-play rooms are topped up
+with bots to five crowds; bots never appear in a result. The track is never sent: clients rebuild it from `seed` and
+`panels`. Its dev message (dev rules only) sets bots, rules, and a crowd's place and size.
+
+**Outnumber** (`SERVER_VERSION` 7 adds the room; `server.minVersion` 7) reports like Gun Run: `winnerUserId` = the
+signed-in winner, `leaderboardDeltas` `{ wins }` (a `total` board), `leaderboardScores` `{ streak }` per signed-in player
+(the most players eaten in a row without being eaten, a best board), six achievement keys. Quick-play rooms are topped
+up with bots to six players; bots never appear in a result. Its dev message (dev rules only) sets bots, rules, and a
+player's place and number.
+
+**Hold the Keep** (`SERVER_VERSION` 8 adds the room; `server.minVersion` 8) is co-op and reports like Overrun:
+`winnerUserId: null`, `leaderboardScores` `{ score }` (the party's score, a best board) for every signed-in player, and
+`leaderboardDeltas` `{ dawns }` (a `total` board) when the keep still stands at dawn; six achievement keys. Its dev
+message (dev rules only) sets rules, coins, the wave, the keep, a hero's place, and spawns or clears enemies.
+
+**Do Not Disturb** (`SERVER_VERSION` 9 adds the room; `server.minVersion` 9) reports `leaderboardDeltas` `{ wins }` (a
+`total` board) for a signed-in winner and `leaderboardScores` `{ score }` (a best board) for signed-in players who were
+there from the first round; six achievement keys. A shared first place has no winner. The room runs the physics of every
+board, but sends only the lines and a seed; pages replay them. Its dev message (dev rules only) sets rules, the bots
+and the time left in a phase.
 
 Tests: every room test file shares one booted server in one mocha process (`test/server.ts`). Fake timers
 (`mock.timers`) replace the global setTimeout/clearTimeout that Node's bundled undici (the SDK's `fetch` and
