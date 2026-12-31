@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#efe4d2" />
+    <title>Unlink</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <canvas id="stage" aria-label="Unlink game"></canvas>
+    <div id="hud">
+      <div id="top" class="top" hidden>
+        <div class="what"><b id="what"></b><span id="what-sub"></span></div>
+        <div class="count"><b id="moves">0</b><span id="par"></span></div>
+      </div>
+      <div id="tip" class="tip" aria-live="polite"></div>
+      <div id="controls" class="controls" hidden>
+        <button id="restart" class="ghost" type="button">Start over</button>
+        <button id="left" class="turn" type="button" aria-label="Turn the chosen ring left">↺</button>
+        <button id="right" class="turn" type="button" aria-label="Turn the chosen ring right">↻</button>
+        <button id="leave" class="ghost" type="button">Menu</button>
+      </div>
+
+      <section id="menu" class="card" hidden>
+        <div class="title">Unlink</div>
+        <div class="sub">One puzzle a day, the same for everyone.</div>
+        <button id="play" class="primary" type="button">
+          <span id="play-label">Play today's puzzle</span><small id="play-sub"></small>
+        </button>
+        <button id="practice" class="ghost" type="button">Practice</button>
+        <div id="streak" class="stats"></div>
+      </section>
+
+      <section id="done" class="card" hidden>
+        <div id="done-title" class="title">Solved!</div>
+        <div id="done-sub" class="sub"></div>
+        <div id="done-points" class="points"></div>
+        <div id="unlocked" class="unlocked" hidden></div>
+        <div id="board">
+          <div class="tabs">
+            <button id="tab-friends" type="button">Friends</button>
+            <button id="tab-global" type="button">Everyone</button>
+          </div>
+          <ol id="places" class="places"></ol>
+        </div>
+        <div id="next" class="stats"></div>
+        <button id="again" class="primary" type="button">Practice</button>
+        <button id="solution" class="ghost" type="button">Show a shortest way</button>
+      </section>
+
+      <div id="paused" class="veil" hidden><div class="veil-title">Paused</div></div>
+      <div id="loading" class="veil solid">
+        <div class="veil-title">Unlink</div>
+        <div class="loadbar"><i id="loading-bar"></i></div>
+        <div id="loading-label" class="veil-label"></div>
+        <div id="loading-detail" class="veil-label"></div>
+      </div>
+    </div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

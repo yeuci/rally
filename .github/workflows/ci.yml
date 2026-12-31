@@ -43,9 +43,9 @@ jobs:
 
   e2e:
     # The Playwright end-to-end checks a contributor runs by hand (`pnpm --filter <pkg> test:e2e`): the dev harness
-    # with the spike; solo games Stack, Topple, Lumber Camp, Sawline, Fold, Last King through the fake host; and
-    # Sumo, Overrun, Gun Run, Northdale, Sushi Shift, Crowd Surge, Outnumber, Hold the Keep and Do Not Disturb with
-    # two players against a real game server. Each script starts the Vite dev server
+    # with the spike; solo games Stack, Topple, Lumber Camp, Sawline, Fold, Last King, Unlink through the fake host;
+    # and Sumo, Overrun, Gun Run, Northdale, Sushi Shift, Crowd Surge, Outnumber, Hold the Keep and Do Not Disturb
+    # with two players against a real game server. Each script starts the Vite dev server
     name: e2e (Playwright)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -121,6 +121,9 @@ jobs:
 
       - name: Do Not Disturb (two players, real game server with dev rules)
         run: pnpm --filter @rally/game-nap test:e2e 2>&1 | tee -a "$RUNNER_TEMP/e2e.log"
+
+      - name: Unlink
+        run: pnpm --filter @rally/game-rings test:e2e 2>&1 | tee -a "$RUNNER_TEMP/e2e.log"
 
       # A failing check's own error is otherwise only in the raw job log. Put the end of the output in an annotation
       # too: it shows on the PR's Checks tab and comes back from the API (check-runs/<id>/annotations).
