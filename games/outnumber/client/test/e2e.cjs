@@ -163,7 +163,7 @@ async function main() {
       5,
       'quick play filled the room with five bots',
     );
-    await dev(alice, { cmd: 'rules', rules: { countdownTime: 1.5, overTime: 6, respawnTime: 1, strays: false } });
+    await dev(alice, { cmd: 'rules', rules: { countdownTime: 1.5, overTime: 6, respawnTime: 3, strays: false } });
     await dev(alice, { cmd: 'bots', n: 0 });
     const bob = await open(browser, 'name=Bob', errors);
     for (const page of [alice, bob]) {
@@ -176,8 +176,7 @@ async function main() {
     assert.ok(panel.includes(`matchmade outnumber via ${COLYSEUS_URL} (quick, as "Alice")`), panel);
     // The harness panel covers part of a small page: keep it out of the finger's way.
     const hide = await alice.addStyleTag({ content: '#rally-dev-harness { display: none !important; }' });
-    // The match with the bots may still be running or just over: play a clean one, two players and no strays.
-    await dev(alice, { cmd: 'place', name: 'guest-Alice', n: 100 });
+    // Alone, Alice's match with the bots was over at once. The next one is a clean one: two players and no strays.
     for (const page of [alice, bob]) {
       await page.waitForFunction(
         () => {
@@ -219,19 +218,19 @@ async function main() {
         timeout: 30_000,
       });
     await calm();
+    // He is not down for long: watch from before the bite.
+    const told = bob
+      .waitForFunction(() => /^Eaten by guest-Alice/.test(document.getElementById('banner-title').textContent), null, {
+        timeout: 15_000,
+      })
+      .catch(() => null);
     await dev(alice, { cmd: 'place', name: 'guest-Bob', x: 0, y: 1, n: 21 });
     await dev(alice, { cmd: 'place', name: 'guest-Alice', x: 0.2, y: 1, n: 30 });
     for (const page of [alice, bob]) {
       await page.waitForFunction(() => window.__outnumber.player('guest-Alice').n === 40, null, { timeout: 8_000 });
       assert.equal((await player(page, 'guest-Bob')).n, 11, 'half of 21 changed hands');
     }
-    await bob.waitForFunction(
-      () => /^Eaten by guest-Alice/.test(document.getElementById('banner-title').textContent),
-      null,
-      {
-        timeout: 5_000,
-      },
-    );
+    assert.ok(await told, 'Bob is told by whom');
     await bob.waitForFunction(() => window.__outnumber.player('guest-Bob').status === 1, null, { timeout: 8_000 });
     await alice.waitForFunction(() => (window.__outnumber.fx.eat ?? 0) > 0, null, { timeout: 5_000 });
     passed('30 eats 21: +10 on both pages; Bob is told by whom, and comes back');
@@ -250,6 +249,7 @@ async function main() {
     passed('the flip: 11 eats 40');
 
     // 5. The goal; places and the guest result line on both pages; the next match.
+    await dev(alice, { cmd: 'rules', rules: { overTime: 10 } });
     await dev(alice, { cmd: 'place', name: 'guest-Alice', n: 100 });
     for (const [page, title] of [
       [alice, 'You win!'],
@@ -263,7 +263,7 @@ async function main() {
     }
     await alice.screenshot({ path: `${SHOT}-over.png` });
     const match = await probe(alice, 'match');
-    await alice.waitForFunction((m) => window.__outnumber.match > m, match, { timeout: 15_000 });
+    await alice.waitForFunction((m) => window.__outnumber.match > m, match, { timeout: 20_000 });
     passed('the goal: places and the result line on both pages; the next match follows');
 
     // 6. exitRequested from the harness panel leaves the room at once.
