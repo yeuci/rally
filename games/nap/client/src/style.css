@@ -264,6 +264,11 @@ button {
 .banner.high .banner-title {
   font-size: min(7.2vw, 30px);
 }
+/* A long list: from under the menu button down, whatever the height of the phone. */
+.banner.results {
+  top: max(calc(var(--safe-top) + 58px), 14%);
+  transform: none;
+}
 .banner-title {
   font-size: min(9.5vw, 40px);
   font-weight: 900;

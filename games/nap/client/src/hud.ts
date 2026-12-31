@@ -81,6 +81,7 @@ export function createHud(on: { start(): void; erase(): void; done(): void }): H
   return {
     render(state, me, stage, pad, result) {
       const mine = state.players.get(me);
+      banner.classList.toggle('results', state.phase === 'over');
       const playing = state.phase === 'draw' || state.phase === 'swarm' || state.phase === 'score';
       round.hidden = clock.hidden = !playing;
       const last = state.round === state.rounds;
