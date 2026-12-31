@@ -81,20 +81,34 @@ interface ThreadRow {
   deleted: boolean;
 }
 
+/**
+ * Waits for the next millisecond, then runs `write`. PGlite's clock has whole milliseconds (Postgres' has micros), so
+ * two quick writes can carry the same now(), and "newest first" or "unread since" is then left to the random ids.
+ */
+async function later<T>(write: () => Promise<T>): Promise<T> {
+  const from = Date.now();
+  while (Date.now() <= from) await new Promise((resolve) => setImmediate(resolve));
+  return write();
+}
+
 const api = (db: PGlite) => ({
   openDm: (uid: string, other: string) =>
-    asUser(
-      db,
-      uid,
-      async () => (await db.query<{ id: string }>(`select public.open_dm($1) as id`, [other])).rows[0]!.id,
+    later(() =>
+      asUser(
+        db,
+        uid,
+        async () => (await db.query<{ id: string }>(`select public.open_dm($1) as id`, [other])).rows[0]!.id,
+      ),
     ),
   send: (uid: string, conversation: string, body: string | null) =>
-    asUser(
-      db,
-      uid,
-      async () =>
-        (await db.query<{ m: SentMessage }>(`select public.send_message($1, $2) as m`, [conversation, body])).rows[0]!
-          .m,
+    later(() =>
+      asUser(
+        db,
+        uid,
+        async () =>
+          (await db.query<{ m: SentMessage }>(`select public.send_message($1, $2) as m`, [conversation, body])).rows[0]!
+            .m,
+      ),
     ),
   conversations: (uid: string, limit?: number) =>
     asUser(
@@ -124,7 +138,7 @@ const api = (db: PGlite) => ({
         ).rows,
     ),
   markRead: (uid: string, conversation: string) =>
-    asUser(db, uid, () => db.query(`select public.mark_conversation_read($1)`, [conversation])),
+    later(() => asUser(db, uid, () => db.query(`select public.mark_conversation_read($1)`, [conversation]))),
   setMuted: (uid: string, conversation: string, value: boolean | null) =>
     asUser(db, uid, () => db.query(`select public.set_conversation_muted($1, $2)`, [conversation, value])),
   deleteMessage: (uid: string, id: string) => asUser(db, uid, () => db.query(`select public.delete_message($1)`, [id])),
