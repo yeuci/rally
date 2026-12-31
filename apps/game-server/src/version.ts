@@ -11,5 +11,6 @@
  * - 7: the `outnumber` room (games/outnumber `server.minVersion` 7).
  * - 8: the `keep` room (games/keep `server.minVersion` 8).
  * - 9: the `nap` room (games/nap `server.minVersion` 9).
+ * - 10: the `golf` room (games/golf `server.minVersion` 10).
  */
-export const SERVER_VERSION = 9;
+export const SERVER_VERSION = 10;
