@@ -1,0 +1,82 @@
+{
+  "id": "stairs",
+  "version": "0.1.0",
+  "title": "Mind the Step",
+  "description": "Race up a staircase covered in soap. Flick to leap: the longer the flick, the more steps, and the bigger the risk. Hold on when you wobble, when the wave comes, and when somebody tumbles towards you, because whoever falls takes everyone below with them. First to ring the bell three times wins. 2–6 players.",
+  "genres": ["party", "racing"],
+  "icon": "art/icon.webp",
+  "cover": "art/cover.webp",
+  "feature": "art/feature.webp",
+  "screenshots": ["art/shot-1.webp", "art/shot-2.webp", "art/shot-3.webp"],
+  "engine": "playcanvas",
+  "entry": "index.html",
+  "orientation": "portrait",
+  "players": {
+    "min": 2,
+    "max": 6
+  },
+  "modes": ["quick", "browser", "private"],
+  "server": {
+    "room": "stairs",
+    "minVersion": 11
+  },
+  "sdk": "^0.1",
+  "ageRating": "4+",
+  "leaderboards": [
+    {
+      "id": "wins",
+      "sort": "desc",
+      "mode": "total"
+    },
+    {
+      "id": "climb",
+      "sort": "asc"
+    }
+  ],
+  "achievements": [
+    {
+      "key": "first_win",
+      "title": "Ding Dong",
+      "hidden": false,
+      "description": "Win a match.",
+      "icon": "🔔"
+    },
+    {
+      "key": "express",
+      "title": "Express Lift",
+      "hidden": false,
+      "description": "Ring the bell within twelve seconds.",
+      "icon": "🚀"
+    },
+    {
+      "key": "squeaky_clean",
+      "title": "Squeaky Clean",
+      "hidden": false,
+      "description": "Ring the bell without a single fall in the round.",
+      "icon": "🧼"
+    },
+    {
+      "key": "strike",
+      "title": "Strike!",
+      "hidden": false,
+      "description": "Take three others down in one tumble.",
+      "icon": "🎳"
+    },
+    {
+      "key": "rock",
+      "title": "Solid as a Rock",
+      "hidden": false,
+      "description": "Hold on and stop three tumbles in a match.",
+      "icon": "🪨"
+    },
+    {
+      "key": "comeback",
+      "title": "Mind the Gap",
+      "hidden": false,
+      "description": "Ring the bell in a round in which you lost eight steps or more.",
+      "icon": "🧗"
+    }
+  ],
+  "capabilities": [],
+  "minAppVersion": "0.0.0"
+}
