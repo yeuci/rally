@@ -1,0 +1,68 @@
+{
+  "id": "lastking",
+  "version": "0.1.0",
+  "title": "Last King",
+  "description": "Pull a pin, any pin. Lava, water, gold and boulders pour down through the castle onto the gates above everyone's king, and a gate that holds too much gives way. Steer the lava at your friends and the water at yourself, and be the last king standing. Pass the phone around with up to six, or play against bots.",
+  "genres": ["party", "puzzle"],
+  "icon": "art/icon.webp",
+  "cover": "art/cover.webp",
+  "feature": "art/feature.webp",
+  "screenshots": ["art/shot-1.webp", "art/shot-2.webp", "art/shot-3.webp"],
+  "engine": "playcanvas",
+  "entry": "index.html",
+  "orientation": "portrait",
+  "players": {
+    "min": 1,
+    "max": 1
+  },
+  "modes": ["solo"],
+  "sdk": "^0.1",
+  "ageRating": "9+",
+  "leaderboards": [
+    {
+      "id": "gold",
+      "sort": "desc",
+      "maxScorePerMinute": 400
+    }
+  ],
+  "achievements": [
+    {
+      "key": "first_win",
+      "title": "Long Live the King",
+      "hidden": false,
+      "description": "Win a match of Last King."
+    },
+    {
+      "key": "beat_five",
+      "title": "Five Fallen Thrones",
+      "hidden": false,
+      "description": "Win a match against five bots."
+    },
+    {
+      "key": "gold_60",
+      "title": "Royal Treasury",
+      "hidden": false,
+      "description": "Catch 60 gold in one match."
+    },
+    {
+      "key": "hard_head",
+      "title": "Hard Head",
+      "hidden": false,
+      "description": "Take a boulder on the helmet and win anyway."
+    },
+    {
+      "key": "steam_bath",
+      "title": "Steam Bath",
+      "hidden": false,
+      "description": "Survive your gate giving way with lava in it."
+    },
+    {
+      "key": "full_table",
+      "title": "Royal Court",
+      "hidden": false,
+      "description": "Finish a pass-and-play match with four or more people."
+    }
+  ],
+  "capabilities": [],
+  "minAppVersion": "0.0.0"
+}

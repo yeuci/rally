@@ -8,6 +8,7 @@ The single Colyseus deployment (architecture §6). One Room class per game, regi
 | `sumo`      | `rooms/SumoRoom.ts`      | games/sumo (rules in `@rally/game-sumo-server`)                             |
 | `overrun`   | `rooms/OverrunRoom.ts`   | games/overrun (rules in `@rally/game-overrun-server`; server v3, 1–4 p)     |
 | `gunrun`    | `rooms/GunRunRoom.ts`    | games/gunrun (rules in `@rally/game-gunrun-server`; server v4, 2–8 p)       |
+| `surge`     | `rooms/SurgeRoom.ts`     | games/surge (rules in `@rally/game-surge-server`; server v6, 2–8 p)         |
 | `outnumber` | `rooms/OutnumberRoom.ts` | games/outnumber (rules in `@rally/game-outnumber-server`; server v7, 2–8 p) |
 
 ```bash
@@ -208,6 +209,12 @@ the ladder and kills of everyone in `details`. Quick-play rooms are topped up wi
 bots never appear in a result (not in `players`, not on a board). `matchId` is `<roomId>:<match number>`. Hitscan and
 stabs are lag-compensated (each input carries the tick the client was drawing; see games/gunrun/README.md). Its dev
 message (dev rules only) sets bots, rules, rungs, kills, positions, damage, god mode, and starts or ends a match.
+
+**Crowd Surge** (`SERVER_VERSION` 6 adds the room; `server.minVersion` 6) reports like Gun Run: `winnerUserId` = the
+signed-in winner, `leaderboardDeltas` `{ wins }` (a `total` board), `leaderboardScores` `{ crowd }` per signed-in player
+(the size of the crowd they reached the ring with, a best board), six achievement keys. Quick-play rooms are topped up
+with bots to five crowds; bots never appear in a result. The track is never sent: clients rebuild it from `seed` and
+`panels`. Its dev message (dev rules only) sets bots, rules, and a crowd's place and size.
 
 **Outnumber** (`SERVER_VERSION` 7 adds the room; `server.minVersion` 7) reports like Gun Run: `winnerUserId` = the
 signed-in winner, `leaderboardDeltas` `{ wins }` (a `total` board), `leaderboardScores` `{ streak }` per signed-in player
