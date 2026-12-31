@@ -3,174 +3,107 @@
   "ui": "tui",
   "tasks": {
     "build": {
-      "dependsOn": [
-        "^build"
-      ],
-      "outputs": [
-        "dist/**",
-        "build/**"
-      ]
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**", "build/**"]
     },
     "typecheck": {
-      "dependsOn": [
-        "^build"
-      ]
+      "dependsOn": ["^build"]
     },
     "lint": {},
     "test": {
-      "dependsOn": [
-        "^build"
-      ]
+      "dependsOn": ["^build"]
     },
     "@rally/publish-game#test": {
-      "dependsOn": [
-        "^build",
-        "@rally/game-spike#build"
-      ],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/games/spike/game.json",
-        "$TURBO_ROOT$/games/spike/art/**"
-      ]
+      "dependsOn": ["^build", "@rally/game-spike#build"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/games/spike/game.json", "$TURBO_ROOT$/games/spike/art/**"]
     },
     "dev": {
       "cache": false,
       "persistent": true
     },
     "@rally/game-sumo#typecheck": {
-      "dependsOn": [
-        "^build"
-      ],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "../scripts/**"
-      ]
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "../scripts/**"]
     },
     "@rally/game-sumo#lint": {
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "../scripts/**"
-      ]
+      "inputs": ["$TURBO_DEFAULT$", "../scripts/**"]
     },
     "@rally/game-overrun#typecheck": {
-      "dependsOn": [
-        "^build"
-      ],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "../scripts/**"
-      ]
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "../scripts/**"]
     },
     "@rally/game-overrun#lint": {
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "../scripts/**"
-      ]
+      "inputs": ["$TURBO_DEFAULT$", "../scripts/**"]
     },
     "@rally/game-gunrun#typecheck": {
-      "dependsOn": [
-        "^build"
-      ],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "../scripts/**"
-      ]
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "../scripts/**"]
     },
     "@rally/game-gunrun#lint": {
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "../scripts/**"
-      ]
+      "inputs": ["$TURBO_DEFAULT$", "../scripts/**"]
     },
     "@rally/game-northdale#typecheck": {
-      "dependsOn": [
-        "^build"
-      ],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "../scripts/**"
-      ]
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "../scripts/**"]
     },
     "@rally/game-sushi#typecheck": {
-      "dependsOn": [
-        "^build"
-      ],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "../scripts/**"
-      ]
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "../scripts/**"]
     },
     "@rally/game-northdale#lint": {
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "../scripts/**"
-      ]
+      "inputs": ["$TURBO_DEFAULT$", "../scripts/**"]
     },
     "@rally/game-sushi#lint": {
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "../scripts/**"
-      ]
+      "inputs": ["$TURBO_DEFAULT$", "../scripts/**"]
     },
     "@rally/game-surge#typecheck": {
-      "dependsOn": [
-        "^build"
-      ],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "../scripts/**"
-      ]
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "../scripts/**"]
     },
     "@rally/game-outnumber#typecheck": {
-      "dependsOn": [
-        "^build"
-      ],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "../scripts/**"
-      ]
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "../scripts/**"]
     },
     "@rally/game-keep#typecheck": {
-      "dependsOn": [
-        "^build"
-      ],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "../scripts/**"
-      ]
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "../scripts/**"]
     },
     "@rally/game-nap#typecheck": {
-      "dependsOn": [
-        "^build"
-      ],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "../scripts/**"
-      ]
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "../scripts/**"]
     },
     "@rally/game-surge#lint": {
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "../scripts/**"
-      ]
+      "inputs": ["$TURBO_DEFAULT$", "../scripts/**"]
     },
     "@rally/game-outnumber#lint": {
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "../scripts/**"
-      ]
+      "inputs": ["$TURBO_DEFAULT$", "../scripts/**"]
     },
     "@rally/game-keep#lint": {
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "../scripts/**"
-      ]
+      "inputs": ["$TURBO_DEFAULT$", "../scripts/**"]
     },
     "@rally/game-nap#lint": {
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "../scripts/**"
-      ]
+      "inputs": ["$TURBO_DEFAULT$", "../scripts/**"]
+    },
+    "@rally/game-lift#typecheck": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "../scripts/**"]
+    },
+    "@rally/game-lift#lint": {
+      "inputs": ["$TURBO_DEFAULT$", "../scripts/**"]
+    },
+    "@rally/game-declare#typecheck": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "../scripts/**"]
+    },
+    "@rally/game-declare#lint": {
+      "inputs": ["$TURBO_DEFAULT$", "../scripts/**"]
+    },
+    "@rally/game-golf#typecheck": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "../scripts/**"]
+    },
+    "@rally/game-golf#lint": {
+      "inputs": ["$TURBO_DEFAULT$", "../scripts/**"]
     }
   }
 }
