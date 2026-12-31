@@ -126,7 +126,7 @@ async function main() {
     const stats = await page.textContent('#stats');
     const rtt = /bridge (\d+(?:\.\d+)?) ms/.exec(stats)[1];
     console.log(`✓ bridge RTT ${rtt} ms   (HUD: ${stats.split('\n')[2].trim()})`);
-    assert.match(stats, /room [^—\s]+…\/\w+/, 'HUD shows the room id');
+    assert.match(stats, /room [^—\s]+…\/[\w-]+/, 'HUD shows the room id');
 
     const panelStatus = await page.textContent('#rally-dev-harness >> [data-role="status"]');
     assert.match(panelStatus, /^in room /);
