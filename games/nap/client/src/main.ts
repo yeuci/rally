@@ -362,7 +362,6 @@ function frame(dt: number) {
   }
   scene.setStage(stageKey, stage);
   cues(st);
-  measure(dt);
   let left = pad.left;
   const line = local ? local.match.players.get(me)!.line.slice(0, Math.ceil(sketch * 99)) : pad.points;
 
@@ -384,7 +383,6 @@ function frame(dt: number) {
     // Watching only: the bare stage.
     if (!boards.get(me)) scene.setLine([], slot, null);
   }
-  scene.update(dt);
   // The store art shows a line half drawn; everyone else sees their own paper.
   if (local && line.length > 1) left = 1 - ((line.length - 1) * SPACING) / st.ink;
   results.observe(st.phase, now);
@@ -396,6 +394,9 @@ function frame(dt: number) {
     { left, drawn: line.length > 0, drawing: pad.drawing, outOfInk: pad.outOfInk },
     results.current(),
   );
+  // After the HUD, so that the paper is in its place in the very frame a round begins, and never under a drawing finger.
+  if (!pad.drawing) measure(dt);
+  scene.update(dt);
 }
 app.on('update', (dt: number) => frame(dt));
 

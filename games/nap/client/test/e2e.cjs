@@ -188,15 +188,17 @@ async function main() {
 
     // 2. Alice draws an arch over the cub. Bob learns that she drew, not what.
     const match = await probe(alice, 'match');
-    const path = await alice.evaluate(() => {
+    // At once: the paper has to be in its place from the first frame of the round.
+    const { path, corner } = await alice.evaluate(() => {
       const { hint } = window.__nap.stage;
-      return hint.map(([x, y]) => window.__nap.at(x, y));
+      return { path: hint.map(([x, y]) => window.__nap.at(x, y)), corner: window.__nap.at(-4, 0) };
     });
     await alice.mouse.move(path[0].x, path[0].y);
     await alice.mouse.down();
     for (const p of path.slice(1)) await alice.mouse.move(p.x, p.y, { steps: 3 });
     await alice.mouse.up();
     assert.ok((await alice.evaluate(() => window.__nap.line.length)) > 20, 'a line on the paper');
+    assert.deepEqual(await probe(alice, 'at(-4, 0)'), corner, 'the paper stayed where it was');
     const left = await probe(alice, 'ink');
     assert.ok(left > 0.4 && left < 0.55, `ink left: ${left}`);
     await bob.waitForFunction(() => window.__nap.player('guest-Alice').drawn, null, { timeout: 5_000 });
