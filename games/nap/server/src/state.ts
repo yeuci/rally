@@ -83,8 +83,8 @@ export type DevCommand =
   | { cmd: 'bots'; n: number }
   | { cmd: 'freeze'; on: boolean }
   | { cmd: 'rules'; rules: Record<string, unknown> }
-  /** Seconds left in this phase. */
-  | { cmd: 'timer'; secs: number };
+  /** Seconds left in this phase (only while that match runs, when it names one). */
+  | { cmd: 'timer'; secs: number; match?: number };
 
 /** An achievement this match unlocked (from game.json, as stored in Supabase). */
 export interface UnlockedAchievement {

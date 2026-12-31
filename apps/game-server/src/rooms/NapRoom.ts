@@ -333,7 +333,9 @@ export class NapRoom extends RallyRoom<NapState> {
       this.fillBots();
     } else if (c.cmd === 'freeze') this.bots.frozen = c.on === true;
     else if (c.cmd === 'rules') Object.assign(this.match.rules, sanitizeRules(c.rules));
-    else if (c.cmd === 'timer') this.match.timer = Math.max(0, Math.min(600, num(c.secs, this.match.timer)));
+    else if (c.cmd === 'timer' && num(c.match, this.match.match) === this.match.match) {
+      this.match.timer = Math.max(0, Math.min(600, num(c.secs, this.match.timer)));
+    }
     this.sync();
   }
 }

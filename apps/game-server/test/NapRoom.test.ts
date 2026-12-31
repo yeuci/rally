@@ -183,7 +183,9 @@ describe('NapRoom', () => {
     send(a.room, 'dev', { cmd: 'freeze', on: true });
     await waitFor(() => view(a.room).phase === 'draw' && view(a.room).players.size === 3, 'drawing');
     send(a.room, 'draw', { round: 1, line: hint(view(a.room)) });
+    send(a.room, 'dev', { cmd: 'timer', secs: 0.05, match: 7 });
     await waitFor(() => me(a.room).drawn, 'drawn');
+    assert.ok(view(a.room).timer > 30, 'a timer meant for another match changes nothing');
     send(a.room, 'dev', { cmd: 'timer', secs: 0.05 });
     await waitFor(() => view(a.room).phase === 'over', 'the end', 14_000);
     assert.equal(view(a.room).winner, a.room.sessionId);
