@@ -249,6 +249,8 @@ async function main() {
     passed('the flip: 11 eats 40');
 
     // 5. The goal; places and the guest result line on both pages; the next match.
+    // Now: on a slow machine the next one may have begun by the time the results are looked at.
+    const match = await probe(alice, 'match');
     await dev(alice, { cmd: 'rules', rules: { overTime: 10 } });
     await dev(alice, { cmd: 'place', name: 'guest-Alice', n: 100 });
     for (const [page, title] of [
@@ -262,7 +264,6 @@ async function main() {
       assert.equal(await page.locator('[data-role="places"] li').count(), 2);
     }
     await alice.screenshot({ path: `${SHOT}-over.png` });
-    const match = await probe(alice, 'match');
     await alice.waitForFunction((m) => window.__outnumber.match > m, match, { timeout: 20_000 });
     passed('the goal: places and the result line on both pages; the next match follows');
 
