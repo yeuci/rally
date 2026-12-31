@@ -1,4 +1,5 @@
 import {
+  applyLowFx,
   applySafeAreaVars,
   bindSettings,
   createApp,
@@ -18,7 +19,6 @@ import {
   safeArea,
 } from '@rally/game-kit';
 import { rally, type PlayerSettings } from '@rally/sdk';
-import { applyLowFx } from './lowfx.ts';
 import { loadLiftModels } from './models.ts';
 import {
   MODES,
@@ -102,7 +102,7 @@ const ui = {
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /**
- * Dev only: `?lowfx=1` draws at most 15 fps at DPR 1, without clustered lighting, MSAA or shadows (src/lowfx.ts). The
+ * Dev only: `?lowfx=1` draws at most 15 fps at DPR 1, without clustered lighting, MSAA or shadows (lowfx.ts in the game kit). The
  * Playwright e2e uses it: CI renders WebGL in software on a small runner.
  */
 const params = new URLSearchParams(location.search);

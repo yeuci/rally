@@ -1,14 +1,14 @@
 import type { Application } from 'playcanvas';
 
 /**
- * Dev-only low-render mode (`?lowfx=1`, see main.ts), as in Sumo and Overrun: the Playwright e2e renders WebGL in
- * software (swiftshader) on a small CI runner, where this scene at full quality draws a few frames per second and the
- * shift clock (game time is clamped per frame) crawls. With lowfx the page draws at most {@link LOWFX_FPS} frames per
- * second at DPR 1, without clustered lighting, MSAA or shadows. The simulation still runs every animation frame; only
- * the WebGL draw is skipped in between.
+ * Dev-only low-render mode (`?lowfx=1`, see a game's main.ts): the Playwright e2e renders WebGL in software
+ * (swiftshader) on a small CI runner, where a sculpted scene at full quality draws a few frames per second and the game's
+ * clock (clamped per frame) crawls. With lowfx the page draws at most {@link LOWFX_FPS} frames per second at DPR 1,
+ * without clustered lighting, MSAA or shadows. The simulation still runs every animation frame; only the WebGL draw is
+ * skipped in between.
  *
- * Clustered lighting (PlayCanvas' default) is by far the biggest cost in software: the scene has only a directional
- * light, which is lit the same way without it, but every fragment still walks the light-cluster textures.
+ * Clustered lighting (PlayCanvas' default) is by far the biggest cost in software: every fragment walks the light-cluster
+ * textures.
  */
 export const LOWFX_FPS = 15;
 

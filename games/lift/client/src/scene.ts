@@ -1,3 +1,4 @@
+import { type Burst, Flecks, makeBlobMaterial } from '@rally/game-kit';
 import {
   type Application,
   Color,
@@ -7,8 +8,7 @@ import {
   TONEMAP_NEUTRAL,
   Vec3,
 } from 'playcanvas';
-import { type Actor, Cast, SIZES, scaleOf } from './actors.ts';
-import { type Burst, Flecks, makeBlobMaterial } from './fx.ts';
+import { type Actor, SIZES, makeCast } from './actors.ts';
 import type { ClipName, Models } from './models.ts';
 import { Pile, type PileBody } from './pile.ts';
 import { AXIS_Z, CABIN, CABLE_Y, DIAL_Y, DOOR, LINTEL, REFLECTION_BOX, type Room, makeRoom } from './room.ts';
@@ -162,7 +162,7 @@ export function createLiftScene(
   const room: Room = makeRoom(app, models, root);
   const people = new Entity('people');
   root.addChild(people);
-  const cast = new Cast(models, people, room.env, REFLECTION_BOX);
+  const cast = makeCast(models, people, room.env, REFLECTION_BOX);
   const flecks = new Flecks(app, root);
   flecks.enabled = options.effects ?? true;
 
@@ -271,7 +271,7 @@ export function createLiftScene(
       const x = at + SPACE[kind] / 2;
       at += SPACE[kind];
       const actor = cast.take(kind, cloth[player]!);
-      const s = scaleOf(kind) * QUEUE_SCALE;
+      const s = cast.scaleOf(kind) * QUEUE_SCALE;
       actor.body.setLocalScale(s, s, s);
       cast.play(actor, 'Running_A', 0, Math.random(), 1.2);
       // From the nearer side.
@@ -294,7 +294,7 @@ export function createLiftScene(
     const { radius, tall } = SIZES[kind];
     const body = pile.add(id, radius, tall, x);
     actor.root.reparent(room.car);
-    const s = scaleOf(kind);
+    const s = cast.scaleOf(kind);
     actor.body.setLocalScale(s, s, s);
     const [clip, at] = SQUEEZED[Math.floor(Math.random() * SQUEEZED.length)]!;
     cast.play(actor, clip, 0.2, at, 0.22);
@@ -450,7 +450,7 @@ export function createLiftScene(
     const k = clamp01(1 - sim.phaseLeft / TIMES.board);
     const door = { x: x * 0.7, z: 1.1 };
     const run = 0.55;
-    const s = scaleOf(kind);
+    const s = cast.scaleOf(kind);
     if (k < run) {
       const f = k / run;
       actor.root.setLocalPosition(from.x + (door.x - from.x) * f, 0, from.z + (door.z - from.z) * f);
@@ -485,7 +485,7 @@ export function createLiftScene(
       actor.root.setLocalEulerAngles(0, 0, body.angle * DEG);
       actor.body.setLocalEulerAngles(0, a.yaw, 0);
       // Squeezed: thinner across, longer.
-      const s = scaleOf(actor.name);
+      const s = cast.scaleOf(actor.name);
       const q = Math.min(0.16, body.press * 0.3);
       actor.body.setLocalScale(s * (1 - q), s * (1 + q * 0.7), s * (1 - q * 0.4));
       actor.body.anim!.speed = sim.phase === 'fall' ? 2.4 : 0.22;

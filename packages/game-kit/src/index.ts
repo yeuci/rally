@@ -99,3 +99,26 @@ export {
   type BootStage,
   type BootVeil,
 } from './boot.ts';
+export {
+  Cast,
+  Flecks,
+  bakedMaterial,
+  clayMaterial,
+  fromLinear,
+  loadPicture,
+  makeBlobMaterial,
+  makeSurroundings,
+  meshesOf,
+  pictureTexture,
+  reflectionsTexture,
+  setSeatColor,
+  type Actor,
+  type BakedMaterial,
+  type BakedRoomOptions,
+  type Burst,
+  type CastOptions,
+  type CastSize,
+  type ClaySkin,
+  type PictureOptions,
+} from './clay/index.ts';
+export { FrameGate, LOWFX_FPS, applyLowFx, throttleRender } from './lowfx.ts';
