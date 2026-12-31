@@ -129,6 +129,9 @@ export function rallyDevHarness(options: RallyDevHarnessOptions = {}): Plugin {
         const cfg = readConfig(root, options, logger);
         const code = await harnessCode();
         return [
+          // Before the harness, which is long: the page's own charset line comes too late after it, and until then the
+          // browser guesses ("Reconnectingâ€¦").
+          { tag: 'meta', attrs: { charset: 'UTF-8' }, injectTo: 'head-prepend' },
           {
             tag: 'script',
             attrs: { 'data-rally-dev-harness': '' },
