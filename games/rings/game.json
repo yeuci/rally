@@ -1,0 +1,67 @@
+{
+  "id": "rings",
+  "version": "0.1.0",
+  "title": "Unlink",
+  "description": "One puzzle a day, the same for everyone. Turn a ring and the rings it is linked with turn the other way. Line up the gaps and they slip apart, until nothing is left. Your first go counts: fewest moves wins, and your friends are on the board. Mondays are gentle. Sundays are not.",
+  "genres": ["puzzle", "casual"],
+  "icon": "art/icon.webp",
+  "cover": "art/cover.webp",
+  "feature": "art/feature.webp",
+  "screenshots": ["art/shot-1.webp", "art/shot-2.webp", "art/shot-3.webp"],
+  "engine": "playcanvas",
+  "entry": "index.html",
+  "orientation": "portrait",
+  "players": {
+    "min": 1,
+    "max": 1
+  },
+  "modes": ["solo"],
+  "sdk": "^0.1",
+  "ageRating": "4+",
+  "leaderboards": [
+    {
+      "id": "daily",
+      "sort": "desc",
+      "period": "daily",
+      "maxScorePerMinute": 1000
+    }
+  ],
+  "achievements": [
+    {
+      "key": "first_solve",
+      "title": "Loose Ends",
+      "hidden": false,
+      "description": "Solve a puzzle of the day."
+    },
+    {
+      "key": "perfect",
+      "title": "Not a Turn Wasted",
+      "hidden": false,
+      "description": "Solve a puzzle of the day in the fewest moves possible."
+    },
+    {
+      "key": "sunday",
+      "title": "Sunday Best",
+      "hidden": false,
+      "description": "Solve a Sunday puzzle."
+    },
+    {
+      "key": "streak_3",
+      "title": "Three in a Row",
+      "hidden": false,
+      "description": "Solve the puzzle of the day three days running."
+    },
+    {
+      "key": "streak_7",
+      "title": "A Whole Week",
+      "hidden": false,
+      "description": "Solve the puzzle of the day seven days running."
+    },
+    {
+      "key": "practice_20",
+      "title": "Practice Makes Perfect",
+      "hidden": false,
+      "description": "Solve 20 practice levels in the fewest moves possible."
+    }
+  ]
+}

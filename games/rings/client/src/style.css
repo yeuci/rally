@@ -1,0 +1,342 @@
+:root {
+  --bg: #efe4d2;
+  --fg: #2f2a3a;
+  --ink: #2f2a3a;
+  --muted: #6b6478;
+  --card: rgba(255, 251, 244, 0.96);
+  --line: rgba(47, 42, 58, 0.1);
+  --accent: #ff6f61;
+  --go: #2f9e5b;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--bg);
+}
+body {
+  color: var(--fg);
+  font-family:
+    ui-rounded,
+    'SF Pro Rounded',
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+[hidden] {
+  display: none !important;
+}
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* --- in play ------------------------------------------------------------------------------------------- */
+.top {
+  /* In the shell its game-menu button sits top-left (--rally-menu-inset, from the launch context): stay clear of it. */
+  position: absolute;
+  left: max(16px, var(--rally-menu-inset, 0px));
+  right: 16px;
+  top: calc(var(--safe-top) + 10px);
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.top b,
+.top span {
+  display: block;
+  line-height: 1.15;
+}
+.what b {
+  font-size: 18px;
+  font-weight: 900;
+}
+.top span {
+  font-size: 13px;
+  font-weight: 700;
+  color: #6d6355;
+}
+.count {
+  text-align: right;
+}
+.count b {
+  font-size: 26px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.tip {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  top: calc(var(--safe-top) + 66px);
+  text-align: center;
+  font-size: 15px;
+  font-weight: 700;
+  color: #5d5446;
+}
+.controls {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: calc(var(--safe-bottom) + 14px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: 440px;
+  margin: 0 auto;
+}
+.controls button {
+  pointer-events: auto;
+  touch-action: manipulation;
+  border: 0;
+  height: 60px;
+  border-radius: 18px;
+  font-weight: 900;
+  color: var(--ink);
+}
+.controls .turn {
+  flex: 1;
+  font-size: 32px;
+  line-height: 1;
+  background: #fffaf2;
+  box-shadow: 0 4px 0 #cbb999;
+}
+.controls .turn:not(:disabled):active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #cbb999;
+}
+.controls .turn:disabled {
+  opacity: 0.45;
+}
+.controls .ghost {
+  width: 78px;
+  padding: 0 6px;
+  font-size: 14px;
+  background: rgba(47, 42, 58, 0.09);
+}
+
+/* --- cards ------------------------------------------------------------------------------------------- */
+.card {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--safe-bottom) + 5vh);
+  transform: translateX(-50%);
+  width: min(90vw, 360px);
+  max-height: calc(100% - var(--safe-top) - 10vh);
+  overflow: auto;
+  padding: 20px 18px 16px;
+  border-radius: 22px;
+  color: var(--ink);
+  text-align: center;
+  background: var(--card);
+  box-shadow: 0 12px 34px rgba(47, 42, 58, 0.25);
+  pointer-events: auto;
+  animation: rise 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 16px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+.card .title {
+  font-size: 34px;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+}
+.card .sub {
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.card .primary,
+.card .ghost {
+  width: 100%;
+  margin-top: 10px;
+  padding: 13px 0;
+  border: 0;
+  border-radius: 14px;
+  font-size: 18px;
+  font-weight: 900;
+}
+.card .primary {
+  background: var(--go);
+  color: #fff;
+  box-shadow: 0 3px 0 #23784a;
+}
+.card .ghost {
+  background: rgba(47, 42, 58, 0.07);
+  color: var(--ink);
+  font-size: 15px;
+}
+.card .primary:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+.card .primary small {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0.95;
+}
+.card .points {
+  margin-top: 8px;
+  font-size: 44px;
+  line-height: 1.1;
+  font-weight: 900;
+  color: var(--go);
+}
+.tabs {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+}
+.tabs button {
+  flex: 1;
+  padding: 8px 0;
+  border: 0;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--muted);
+  background: rgba(47, 42, 58, 0.05);
+}
+.tabs button[aria-pressed='true'] {
+  color: #fff;
+  background: var(--ink);
+}
+.places {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.places li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: rgba(47, 42, 58, 0.05);
+  font-weight: 800;
+}
+.places li b {
+  width: 22px;
+  color: var(--muted);
+}
+.places li.me {
+  background: rgba(255, 194, 61, 0.3);
+}
+.places li.note {
+  justify-content: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+.places li em {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-style: normal;
+}
+.card .stats {
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.card .board {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  color: var(--muted);
+}
+.card .unlocked {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #96620a;
+}
+
+.veil {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background: rgba(239, 228, 210, 0.8);
+  pointer-events: auto;
+}
+.veil.solid {
+  background: var(--bg);
+}
+.veil-title {
+  font-size: 32px;
+  font-weight: 900;
+}
+.loadbar {
+  width: 140px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(47, 42, 58, 0.14);
+  overflow: hidden;
+}
+.loadbar > i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: #ff6f61;
+  transition: width 160ms;
+}
+.veil-label {
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0.7;
+  min-height: 1em;
+  margin-top: -8px;
+}
+.places li span {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 13px;
+}
