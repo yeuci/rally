@@ -1,7 +1,7 @@
 # tooling/clay
 
 Sculpts and lights the models of a Rally game with Python and Blender's `bpy`, without opening Blender. The results are
-small enough for a phone. `games/lift` is the first game made with it.
+small enough for a phone. `games/lift` and `games/declare` are made with it.
 
 This is not a pnpm package, and neither CI nor a game's build needs it: games commit the packed results. You only need
 it to change a model.
@@ -36,6 +36,15 @@ python clips.py <rig.glb> <out.glb> <clip>…                             # the 
 `character.py` writes a skinned mesh of a few thousand triangles and three textures: the colour, a normal map with the
 detail of the sculpture, and a mask (red: where a player's colour goes, green: roughness, blue: metal).
 
+## Things
+
+Things without a skeleton are sculpted the same way, but share one texture sheet, so a whole suitcase full of them is one
+material (see `games/declare/scripts/sculpt/things.py`).
+
+```bash
+python sheet.py <cast.py> <name> <out dir> [--size 2048] [--coarse 2]   # all of the cast, one mesh each, one sheet
+```
+
 ## Rooms
 
 `joinery.py` builds boxes, turned and swept shapes; `surfaces.py` paints tiling pictures and their normal maps; `bake.py`
@@ -50,6 +59,8 @@ reflections. `games/lift/scripts/sculpt/room.py` puts them together; `--look` re
 | `figure.py`    | `Part`, paint and the shared anatomy.                |
 | `rig.py`       | Loads the KayKit skeleton without its helper bones.  |
 | `character.py` | Sculpture → light, textured, skinned model.          |
+| `sheet.py`     | Many sculptures → light models on one texture sheet. |
+| `transfer.py`  | What those two share: thinning out, layout, baking.  |
 | `clips.py`     | The clips, once for every character.                 |
 | `preview.py`   | Renders characters side by side.                     |
 | `look.py`      | Scene, clay material, lights and camera for renders. |
