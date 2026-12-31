@@ -1,0 +1,73 @@
+{
+  "id": "lift",
+  "version": "0.1.0",
+  "title": "Room for One More",
+  "description": "One lift, one cable, and always somebody who still wants in. Take turns squeezing a passenger into the cabin: a ninja weighs next to nothing, a big bear weighs a lot. Strands ping off the cable as it fills up, and nobody knows exactly how much it holds. Whoever snaps it is out. Pass the phone around with up to six, or play against bots.",
+  "genres": ["party", "strategy"],
+  "icon": "art/icon.webp",
+  "cover": "art/cover.webp",
+  "feature": "art/feature.webp",
+  "screenshots": ["art/shot-1.webp", "art/shot-2.webp", "art/shot-3.webp"],
+  "engine": "playcanvas",
+  "entry": "index.html",
+  "orientation": "portrait",
+  "players": {
+    "min": 1,
+    "max": 1
+  },
+  "modes": ["solo"],
+  "sdk": "^0.1",
+  "ageRating": "4+",
+  "leaderboards": [
+    {
+      "id": "carried",
+      "sort": "desc",
+      "maxScorePerMinute": 1200
+    },
+    {
+      "id": "blind",
+      "sort": "desc",
+      "maxScorePerMinute": 1200
+    }
+  ],
+  "achievements": [
+    {
+      "key": "first_win",
+      "title": "Going Up",
+      "hidden": false,
+      "description": "Win a match of Room for One More."
+    },
+    {
+      "key": "beat_five",
+      "title": "Penthouse",
+      "hidden": false,
+      "description": "Win a match against five bots."
+    },
+    {
+      "key": "heavy_800",
+      "title": "Heavy Lifting",
+      "hidden": false,
+      "description": "Squeeze in 800 kg in one match without snapping the cable first."
+    },
+    {
+      "key": "last_strand",
+      "title": "Hanging by a Thread",
+      "hidden": false,
+      "description": "Squeeze somebody in on the last strand, and have it hold."
+    },
+    {
+      "key": "full_table",
+      "title": "Full House",
+      "hidden": false,
+      "description": "Finish a pass-and-play match with four or more people."
+    },
+    {
+      "key": "blind_win",
+      "title": "Flying Blind",
+      "hidden": false,
+      "description": "Win a match with the dial broken."
+    }
+  ],
+  "capabilities": [],
+  "minAppVersion": "0.0.0"
+}
