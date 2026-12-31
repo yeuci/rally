@@ -46,6 +46,7 @@ export const DEV_GAME_PRESETS: readonly DevGamePreset[] = [
   { id: 'keep', title: 'Hold the Keep', port: 5202, room: 'keep', orientation: 'portrait' },
   { id: 'nap', title: 'Do Not Disturb', port: 5203, room: 'nap', orientation: 'portrait' },
   { id: 'rings', title: 'Unlink', port: 5204, room: null, orientation: 'portrait' },
+  { id: 'lift', title: 'Room for One More', port: 5205, room: null, orientation: 'portrait' },
 ];
 
 /** The room types the presets use, for the launcher's error message. */

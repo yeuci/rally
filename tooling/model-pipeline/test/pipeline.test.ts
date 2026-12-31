@@ -7,9 +7,11 @@ import { Document, NodeIO } from '@gltf-transform/core';
 import { zipSync } from 'fflate';
 import {
   Emitter,
+  MeshQuantization,
   attachment,
   character,
   clipsOnly,
+  compact,
   compactJson,
   decodePng,
   encodePng,
@@ -503,4 +505,46 @@ test('bakeTexture: a palette atlas becomes vertex colours (nearest texel, sRGB â
     new Set(Array.from({ length: m.soup.colors.length / 4 }, (_, i) => m.soup.colors.slice(i * 4, i * 4 + 3).join()));
   assert.deepEqual([...rgbs(plain)], ['255,255,128']);
   assert.equal(rgbs(atlas).size, 2);
+});
+
+test('compact: small integers in, the same shape out', async () => {
+  const doc = new Document();
+  const buffer = doc.createBuffer();
+  const acc = (type: 'VEC2' | 'VEC3' | 'VEC4', a: Float32Array | Uint16Array) =>
+    doc.createAccessor().setType(type).setArray(a).setBuffer(buffer);
+  const prim = doc
+    .createPrimitive()
+    .setAttribute('POSITION', acc('VEC3', Float32Array.from([0, 0, 0, 1.00001, 0, 0, 0, 2.5, -1])))
+    .setAttribute('NORMAL', acc('VEC3', Float32Array.from([0, 0, 1, 0, -1, 0, 0.6, 0.8, 0])))
+    .setAttribute('TEXCOORD_0', acc('VEC2', Float32Array.from([0, 0, 3.5, 1, -2, 0.25])))
+    .setAttribute('TEXCOORD_1', acc('VEC2', Float32Array.from([0, 0, 1, 1, 0.5, 0.25])))
+    .setAttribute('JOINTS_0', acc('VEC4', Uint16Array.from([0, 1, 2, 3, 4, 0, 0, 0, 5, 6, 0, 0])))
+    .setAttribute('WEIGHTS_0', acc('VEC4', Float32Array.from([0.25, 0.25, 0.25, 0.25, 1, 0, 0, 0, 1 / 3, 2 / 3, 0, 0])))
+    .setIndices(
+      doc
+        .createAccessor()
+        .setType('SCALAR')
+        .setArray(Uint16Array.from([0, 1, 2]))
+        .setBuffer(buffer),
+    );
+  doc.createScene().addChild(doc.createNode('n').setMesh(doc.createMesh('m').addPrimitive(prim)));
+  const io = new NodeIO().registerExtensions([MeshQuantization]);
+  const back = await io.readBinary(await io.writeBinary(compact(doc)));
+  const p = back.getRoot().listMeshes()[0]!.listPrimitives()[0]!;
+  const near = (name: string, want: number[], tolerance: number) => {
+    const a = p.getAttribute(name)!;
+    const got = Array.from({ length: a.getCount() }, (_, i) => a.getElement(i, [])).flat();
+    got.forEach((v, i) => assert.ok(Math.abs(v - want[i]!) < tolerance, `${name}[${i}] ${v}`));
+  };
+  near('POSITION', [0, 0, 0, 1, 0, 0, 0, 2.5, -1], 1e-3);
+  near('NORMAL', [0, 0, 1, 0, -1, 0, 0.6, 0.8, 0], 1e-4);
+  near('TEXCOORD_0', [0, 0, 3.5, 1, -2, 0.25], 1e-3);
+  near('TEXCOORD_1', [0, 0, 1, 1, 0.5, 0.25], 1e-4);
+  assert.ok(p.getAttribute('NORMAL')!.getArray() instanceof Int16Array);
+  assert.ok(p.getAttribute('TEXCOORD_0')!.getArray() instanceof Float32Array, 'tiling uvs cannot be normalized');
+  assert.ok(p.getAttribute('TEXCOORD_1')!.getArray() instanceof Uint16Array);
+  const w = p.getAttribute('WEIGHTS_0')!.getArray()!;
+  assert.ok(w instanceof Uint8Array);
+  for (let i = 0; i < 12; i += 4) assert.equal(w[i]! + w[i + 1]! + w[i + 2]! + w[i + 3]!, 255, 'weights add up');
+  assert.deepEqual([...p.getAttribute('JOINTS_0')!.getArray()!].slice(8, 10), [5, 6]);
 });

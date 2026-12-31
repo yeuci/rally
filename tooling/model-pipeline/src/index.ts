@@ -71,6 +71,7 @@ export {
   type BoneFrames,
   type ClipTable,
 } from './bones.ts';
+export { MeshQuantization, compact } from './compact.ts';
 export { clipSeconds, loopPoses, posedSoups, type Pose, type PoseOptions } from './poses.ts';
 export { mtlColors, objSoup } from './obj.ts';
 export { decodePng, encodePng, resize, type Image } from './png.ts';
