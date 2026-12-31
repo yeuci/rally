@@ -350,10 +350,11 @@ test('achievements', () => {
     won: false,
     waves: 5,
     keep: 0,
+    unharmed: false,
     score: 1,
     duration: 100,
     maxed: false,
-    standings: [{ id: 'a', name: 'A', kills: 0, coins, built: 0, ogre }],
+    standings: [{ id: 'a', name: 'A', kills: 0, coins, built: 0, ogre, shared: true }],
     ...o,
   });
   assert.deepEqual(matchAchievements(sum({}), 'a'), []);
@@ -365,6 +366,51 @@ test('achievements', () => {
     'ogre_slayer',
   ]);
   assert.deepEqual(matchAchievements(sum({ won: true, keep: 30 }), 'nobody'), []);
+  assert.deepEqual(matchAchievements(sum({ won: true, keep: 300 }), 'a'), ['first_dawn'], 'mended is not unharmed');
+  const late = sum({ won: true, unharmed: true, maxed: true }, 260);
+  late.standings[0]!.shared = false;
+  assert.deepEqual(matchAchievements(late, 'a'), ['treasurer'], 'only what they did themselves');
+});
+
+test('a night is shared by whoever was there for half of its waves', () => {
+  const m = night(['a'], { waves: 10 });
+  const at = (wave: number, id: string) => {
+    m.wave = wave;
+    m.addPlayer(id, id);
+  };
+  at(6, 'half');
+  at(7, 'late');
+  m.wave = 10;
+  m.keep = 0;
+  const [over] = of(run(m, 0.1), 'matchOver');
+  assert.deepEqual(Object.fromEntries(over!.summary.standings.map((s) => [s.id, s.shared])), {
+    a: true,
+    half: true,
+    late: false,
+  });
+  run(m, 0.3);
+  assert.equal(H(m, 'late').from, 1, 'the next night is theirs from the start');
+});
+
+test('a hero who dropped out stops paying; what was paid on a wall comes back when it falls', () => {
+  const m = night();
+  const wall = pad(m, 'wall', 1);
+  Object.assign(wall, { level: 1, hp: 1, paid: 7 });
+  Object.assign(H(m), { x: pad(m, 'archer').x, y: pad(m, 'archer').y });
+  m.setConnected('a', false);
+  m.coins = 20;
+  run(m, 1);
+  assert.equal(m.coins, 20);
+  away(m);
+  Object.assign(m.addEnemy({ kind: 0, lane: 1, s: wall.at - 0.5 }), { hp: 1e6 });
+  assert.equal(
+    of(
+      run(m, 5, (e) => e.type === 'wallDown'),
+      'wallDown',
+    ).length,
+    1,
+  );
+  assert.deepEqual([m.coins, wall.paid], [27, 0]);
 });
 
 test('input and rules from outside are checked', () => {

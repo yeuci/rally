@@ -42,7 +42,8 @@ export function keepResultFor(
 
 /**
  * The night as `server_record_match` takes it: co-op, so nobody wins or loses (`winnerUserId` null). Every signed-in
- * player gets the party's score on `score` (best) and, when the keep still stands at dawn, one more on `dawns` (total).
+ * player who was there for at least half of the waves gets the party's score on `score` (best) and, when the keep still
+ * stands at dawn, one more on `dawns` (total).
  */
 export function keepMatchResult(
   summary: MatchSummary,
@@ -63,7 +64,7 @@ export function keepMatchResult(
       } satisfies MatchResultPlayer,
     };
   });
-  const signedIn = seats.filter((s) => !s.player.guest).map((s) => s.player.userId);
+  const signedIn = seats.filter((s, i) => !s.player.guest && summary.standings[i]!.shared).map((s) => s.player.userId);
   const each = (v: number) => Object.fromEntries(signedIn.map((id) => [id, v]));
   const result: MatchResult = {
     ...base,
@@ -161,6 +162,8 @@ export class KeepRoom extends RallyRoom<KeepState> {
   }
 
   protected override onGameReconnect(client: RallyClient) {
+    // A reloaded page keeps its seat but counts its inputs from 1 again.
+    this.lastSeq.delete(client.sessionId);
     this.match.setConnected(client.sessionId, true);
     this.sync();
   }
@@ -255,7 +258,9 @@ export class KeepRoom extends RallyRoom<KeepState> {
       if (!sp) s.pads.set(key, (sp = new KeepPad()));
       sp.level = p.level;
       sp.paid = Math.floor(p.paid + 1e-6);
-      sp.strength = p.kind === 'wall' && p.level > 0 ? Math.ceil((p.hp / WALL_HP[p.level - 1]!) * 100) : 0;
+      // Rounded down: a wall the server would mend must not look whole to the client.
+      sp.strength =
+        p.kind === 'wall' && p.level > 0 ? Math.max(1, Math.floor((p.hp / WALL_HP[p.level - 1]!) * 100)) : 0;
     }
     for (const [id, c] of m.drops) {
       const key = String(id);

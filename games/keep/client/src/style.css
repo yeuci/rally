@@ -405,8 +405,31 @@ canvas {
   font-weight: 800;
   text-shadow: 0 1px 4px rgba(10, 16, 40, 0.8);
 }
+/* Three or four heroes: small chips two by two, so they end above the status on the narrowest phones. */
+.crowded .party {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, max-content));
+}
+.crowded .chip {
+  position: relative;
+  gap: 4px;
+  padding: 3px 8px 6px 5px;
+  font-size: 12px;
+}
+.crowded .chip i {
+  width: 11px;
+  height: 11px;
+}
+.crowded .chip u {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 2px;
+  width: auto;
+  height: 3px;
+}
 .crowded .status {
-  top: calc(var(--safe-top) + 84px);
+  top: calc(var(--safe-top) + 66px);
 }
 .strength {
   position: relative;

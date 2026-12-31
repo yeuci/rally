@@ -213,7 +213,7 @@ const MENU = {
     },
     {
       title: 'Build',
-      text: 'Stand on a circle to pay for what it offers: towers, walls, a gold mine, better weapons. Stand on it again to upgrade. Two of you on one circle pay twice as fast.',
+      text: 'Stand on a circle to pay for what it offers: towers, walls, a gold mine, better weapons. Stay on it for the next level. Two of you on one circle pay twice as fast.',
     },
     {
       title: 'Towers',
@@ -716,6 +716,7 @@ async function boot() {
     if (!rally.isHosted) hud.setMessage('Connection lost', 'Reconnecting…');
   });
   net.room.onReconnect(() => {
+    net?.resync();
     netStatus.set('connected');
     if (!rally.isHosted) hud.setMessage(null);
     reportReconnection();

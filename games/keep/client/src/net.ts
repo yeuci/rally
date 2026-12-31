@@ -25,6 +25,8 @@ export interface Net {
   offerStick(stick: Vec2, now: number): Vec2 | null;
   /** Send a zero stick right away (pause, hidden page, blur, exit). Returns it when one was sent. */
   releaseStick(now: number): Vec2 | null;
+  /** Reconnected: the server let go of our stick meanwhile, so the next offer counts as new. */
+  resync(): void;
   onFx(fn: (batch: FxBatch) => void): void;
   /** This player's `result` after each match (malformed messages are dropped). */
   onResult(fn: (result: ResultMessage) => void): void;
@@ -93,6 +95,9 @@ export async function connect(
     },
     releaseStick(now) {
       return leaving ? null : sticks.release(now);
+    },
+    resync() {
+      sticks.resync();
     },
     onFx(fn) {
       fxHandlers.push(fn);

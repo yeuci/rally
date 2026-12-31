@@ -71,6 +71,8 @@ export interface Hero extends Mover {
   coins: number;
   /** Things finished while they were the one paying. */
   built: number;
+  /** The wave that was on (or next) when they came. */
+  from: number;
   /** They landed the last hit on an ogre. */
   ogre: boolean;
 }
@@ -127,6 +129,8 @@ export interface Standing {
   coins: number;
   built: number;
   ogre: boolean;
+  /** There for at least half of the waves: what the party did together counts for them too. */
+  shared: boolean;
 }
 export interface MatchSummary {
   match: number;
@@ -134,6 +138,8 @@ export interface MatchSummary {
   /** Waves beaten, the keep's strength left, everything together as points. */
   waves: number;
   keep: number;
+  /** Nothing ever got through to the keep (mended damage counts as damage). */
+  unharmed: boolean;
   score: number;
   duration: number;
   /** A tower reached level 3. */
@@ -217,6 +223,7 @@ export class KeepMatch {
   rules: MatchRules;
 
   private readonly rng: () => number;
+  private harmed = false;
   private startAsked = false;
   private serial = 0;
   private queue: { kind: number; lane: number }[] = [];
@@ -255,6 +262,7 @@ export class KeepMatch {
       kills: 0,
       coins: 0,
       built: 0,
+      from: this.wave,
       ogre: false,
     };
     this.heroes.set(id, p);
@@ -349,7 +357,7 @@ export class KeepMatch {
   private reset() {
     this.wave = 1;
     this.time = 0;
-    this.won = false;
+    this.won = this.harmed = false;
     this.keep = KEEP_HP;
     this.coins = START_COINS;
     this.kills = this.score = 0;
@@ -362,6 +370,7 @@ export class KeepMatch {
     for (const p of this.heroes.values()) {
       this.enter(p);
       p.kills = p.coins = p.built = 0;
+      p.from = 1;
       p.ogre = false;
     }
   }
@@ -423,7 +432,8 @@ export class KeepMatch {
   /** Coins flow out of the purse into whatever pad a hero stands on. */
   private pay(dt: number, events: MatchEvent[]) {
     for (const p of this.heroes.values()) {
-      if (p.downFor > 0) continue;
+      // Somebody who dropped out must not go on spending everyone's coins.
+      if (p.downFor > 0 || !p.connected) continue;
       const pad = this.pads.find((q) => Math.hypot(q.x - p.x, q.y - p.y) < PAD_RADIUS);
       const offer = pad && this.offer(pad);
       if (!pad || !offer) continue;
@@ -644,12 +654,15 @@ export class KeepMatch {
         else if (blocked) {
           wall.hp -= k.damage * k.siege;
           if (wall.hp <= 0) {
+            // What was paid towards its next level goes back into the purse.
+            this.coins += wall.paid;
             wall.hp = wall.level = wall.paid = 0;
             events.push({ type: 'wallDown', pad: wall.id });
           }
         } else {
           const damage = Math.round(k.damage * k.siege);
           this.keep = Math.max(0, this.keep - damage);
+          this.harmed = true;
           events.push({ type: 'keepHit', damage });
         }
         continue;
@@ -695,12 +708,21 @@ export class KeepMatch {
       won,
       waves,
       keep,
+      unharmed: !this.harmed,
       score: this.score,
       duration: this.time,
       maxed: this.pads.some((p) => p.level === MAX_LEVEL && p.kind in TOWERS),
       standings: [...this.heroes.values()]
         .sort((a, b) => b.kills - a.kills || b.coins - a.coins || a.slot - b.slot)
-        .map((p) => ({ id: p.id, name: p.name, kills: p.kills, coins: p.coins, built: p.built, ogre: p.ogre })),
+        .map((p) => ({
+          id: p.id,
+          name: p.name,
+          kills: p.kills,
+          coins: p.coins,
+          built: p.built,
+          ogre: p.ogre,
+          shared: (this.wave - p.from + 1) * 2 >= this.wave,
+        })),
     };
     this.setPhase('over', this.rules.overTime, events);
     events.push({ type: 'matchOver', summary });
@@ -712,10 +734,12 @@ export function matchAchievements(summary: MatchSummary, id: string): string[] {
   const s = summary.standings.find((x) => x.id === id);
   if (!s) return [];
   const keys: string[] = [];
-  if (summary.won) keys.push('first_dawn');
-  if (summary.won && summary.keep >= KEEP_HP) keys.push('not_a_scratch');
-  if (summary.won && summary.keep <= KEEP_HP * 0.15) keys.push('by_a_brick');
-  if (summary.maxed) keys.push('architect');
+  if (s.shared) {
+    if (summary.won) keys.push('first_dawn');
+    if (summary.won && summary.unharmed) keys.push('not_a_scratch');
+    if (summary.won && summary.keep <= KEEP_HP * 0.15) keys.push('by_a_brick');
+    if (summary.maxed) keys.push('architect');
+  }
   if (s.coins >= 250) keys.push('treasurer');
   if (s.ogre) keys.push('ogre_slayer');
   return keys;

@@ -121,6 +121,23 @@ describe('KeepRoom', () => {
     await waitFor(() => view(b.room).enemies.size === 0 && view(b.room).drops.size === 1, 'a coin where it fell');
   });
 
+  it('a reloaded page counts its inputs from 1 again and still steers', async () => {
+    const a = await join('Alice', { rules: { firstCalm: 60 } });
+    const hero = () => colyseus.getRoomById<KeepRoom>(a.room.roomId).match.heroes.get(a.room.sessionId)!;
+    send(a.room, 'input', { x: 1, y: 0, s: 300 });
+    await waitFor(() => hero().input.x === 1, 'steering');
+    a.room.reconnection.enabled = false;
+    const token = a.room.reconnectionToken;
+    await a.room.leave(false);
+    await waitFor(() => !hero().connected, 'dropped');
+    const back = await colyseus.sdk.reconnect(token);
+    opened.push(back);
+    back.onMessage('*', () => {});
+    await waitFor(() => hero().connected, 'back in the same seat');
+    send(back, 'input', { x: -1, y: 0, s: 1 });
+    await waitFor(() => hero().input.x === -1, 'steering again');
+  });
+
   it('a private room waits for Start with a code', async () => {
     const a = await join('Alice', { private: true, rules: FAST });
     assert.match(view(a.room).code, /^[A-Z0-9]{6}$/);
@@ -177,12 +194,13 @@ describe('KeepRoom', () => {
       won: false,
       waves: 4,
       keep: 0,
+      unharmed: false,
       score: 640,
       duration: 201.44,
       maxed: false,
       standings: [
-        { id: 's1', name: 'Ann', kills: 9, coins: 50, built: 3, ogre: false },
-        { id: 's2', name: 'Bob', kills: 4, coins: 20, built: 1, ogre: false },
+        { id: 's1', name: 'Ann', kills: 9, coins: 50, built: 3, ogre: false, shared: true },
+        { id: 's2', name: 'Bob', kills: 4, coins: 20, built: 1, ogre: false, shared: true },
       ],
     };
     const base = { matchId: 'r:3', gameId: 'keep', roomId: 'r', private: false, startedAt: 'a', endedAt: 'b' };
@@ -191,6 +209,13 @@ describe('KeepRoom', () => {
     );
     assert.deepEqual([result.winnerUserId, result.rounds, result.durationSec], [null, 4, 201.4]);
     assert.deepEqual([result.leaderboardDeltas, result.leaderboardScores], [{}, { score: { [ANN]: 640 } }]);
+    summary.standings[0]!.shared = false;
+    const late = keepMatchResult({ ...summary, won: true }, base, (id) => ({ userId: `user-${id}`, guest: false }));
+    assert.deepEqual(
+      [late.result.leaderboardDeltas, late.result.leaderboardScores],
+      [{ dawns: { 'user-s2': 1 } }, { score: { 'user-s2': 640 } }],
+      'whoever came for the end is not on the boards',
+    );
     assert.deepEqual(
       seats.map((s) => [s.sessionId, s.player.guest]),
       [

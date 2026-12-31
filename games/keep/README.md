@@ -9,7 +9,8 @@ coins. Portrait, PlayCanvas, server-authoritative (apps/game-server `KeepRoom`, 
 - **Walk:** drag anywhere on the screen. Heroes shoot the nearest enemy in range by themselves.
 - **Coins:** beaten enemies drop them. Walk close and they are in the shared purse (top right).
 - **Build:** stand on a circle and coins pour into it until it is paid. What was paid stays when you step off. Two
-  heroes on one circle pay twice as fast. Stand on it again to upgrade, up to level 3.
+  heroes on one circle pay twice as fast. Stay on it and they start on the next level, up to level 3. What was paid
+  towards a wall comes back when it falls.
 - **Archers** shoot fast, the **cannon** hits groups, **frost** slows. **Walls** hold a lane until they break; a weak
   one offers a repair first. The **gold mine** pays every five seconds, the **armoury** makes every hero hit harder, and
   the circle beside the keep mends it. More is on offer as the waves go by.
@@ -40,7 +41,8 @@ The server steps `KeepMatch` at a fixed 30 Hz and patches at 20 Hz. Every random
 
 Each finished night goes to `reportMatchResult` with no winner (co-op), then every person gets a `result` message.
 Boards: `score` (best night: the party's points) and `dawns` (nights won, total). Achievements: `first_dawn`,
-`not_a_scratch`, `by_a_brick`, `architect`, `treasurer`, `ogre_slayer`.
+`not_a_scratch`, `by_a_brick`, `architect`, `treasurer`, `ogre_slayer`. The boards and the first four are for people who
+were there for at least half of the waves; coins and ogres count for whoever got them.
 
 ## Run it
 
