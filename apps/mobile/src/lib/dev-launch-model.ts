@@ -41,6 +41,7 @@ export const DEV_GAME_PRESETS: readonly DevGamePreset[] = [
   { id: 'topple', title: 'Topple', port: 5197, room: null, orientation: 'portrait' },
   { id: 'fold', title: 'Fold', port: 5198, room: null, orientation: 'landscape' },
   { id: 'lastking', title: 'Last King', port: 5199, room: null, orientation: 'portrait' },
+  { id: 'surge', title: 'Crowd Surge', port: 5200, room: 'surge', orientation: 'portrait' },
 ];
 
 /** The room types the presets use, for the launcher's error message. */
