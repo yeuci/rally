@@ -134,6 +134,11 @@ canvas {
   text-align: center;
   text-shadow: 0 4px 24px rgba(0, 0, 0, 0.55);
 }
+/* A long list: from under the menu button down, whatever the height of the phone. */
+.banner.results {
+  top: max(calc(var(--safe-top) + 58px), 12%);
+  transform: none;
+}
 .banner-title {
   font-size: min(12vw, 60px);
   font-weight: 800;

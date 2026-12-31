@@ -101,6 +101,7 @@ export function createHud(onStart: () => void): Hud {
       strengthBar.classList.toggle('low', state.keep < KEEP_HP * 0.35);
 
       const mine = state.players.get(me);
+      banner.classList.toggle('results', state.phase === 'over');
       start.hidden = !(state.phase === 'waiting' && state.isPrivate) || override !== null;
       if (override) return show(override.title, override.sub);
       if (state.phase === 'waiting') {
