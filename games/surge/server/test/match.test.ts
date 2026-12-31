@@ -176,6 +176,21 @@ test('the fight: touching crowds lose the same number; the bigger one wins with 
   assert.ok(events.some((e) => e.type === 'out' && e.id === 'b' && e.by === 'a'));
 });
 
+test('crowds that fall in the same tick are placed by what they had left', () => {
+  const m = started(['a', 'b', 'c']);
+  // All on one spot and nearly gone: every one of them falls in the first step.
+  inRing(m, { a: { x: 0, y: 0, n: 1 }, b: { x: 0, y: 0, n: 1 }, c: { x: 0, y: 0, n: 1 } });
+  Object.assign(crowd(m, 'a'), { worn: 1.3 });
+  Object.assign(crowd(m, 'b'), { worn: 1.1 });
+  Object.assign(crowd(m, 'c'), { worn: 1.2 });
+  const over = run(m, 0.1).find((e) => e.type === 'matchOver')!;
+  assert.ok(over.type === 'matchOver');
+  assert.deepEqual(
+    over.summary.standings.map((s) => s.id),
+    ['b', 'c', 'a'],
+  );
+});
+
 test('two against one: the crowd in both fights loses twice as fast', () => {
   const m = started(['a', 'b', 'c']);
   inRing(m, { a: { x: 0, y: 0, n: 80 }, b: { x: -2.5, y: 0, n: 40 }, c: { x: 2.5, y: 0, n: 40 } });

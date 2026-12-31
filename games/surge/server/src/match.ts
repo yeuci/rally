@@ -444,6 +444,8 @@ export class SurgeMatch {
       lucky.n = 1;
       lucky.worn = 0;
     }
+    // Weakest first: whoever falls later gets the better place.
+    falling.sort((a, b) => a.n - a.worn - (b.n - b.worn) || b.slot - a.slot);
     for (const c of falling) {
       c.n = 0;
       c.status = 'out';

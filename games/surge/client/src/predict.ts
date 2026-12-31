@@ -59,6 +59,11 @@ export class Predictor {
     if (Math.hypot(dx, dy) <= SNAP_DISTANCE) this.offset = { x: dx, y: dy };
   }
 
+  /** How far past the last snapshot our crowd is drawn, ms; null before any. */
+  aheadMs(now: number): number | null {
+    return this.base && Math.min(MAX_REPLAY_MS, Math.max(0, now - this.base.t + this.rttMs));
+  }
+
   /** Where to draw our crowd now, or null before any snapshot. */
   sample(now: number): { x: number; y: number } | null {
     if (!this.base) return null;
@@ -68,9 +73,9 @@ export class Predictor {
   }
 
   private predict(now: number): Mover {
-    const { m, ring, t } = this.base!;
+    const { m, ring } = this.base!;
     const body: Mover = { ...m };
-    const total = Math.min(MAX_REPLAY_MS, Math.max(0, now - t + this.rttMs));
+    const total = this.aheadMs(now)!;
     // The local time whose stick the server applies first.
     const start = now - total;
     for (let done = 0; done < total;) {

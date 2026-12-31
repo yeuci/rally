@@ -8,11 +8,17 @@ export class Steer {
   private pressId = -1;
   private anchor = 0;
 
+  /** A new race: a finger still down is taken up afresh. */
+  reset(): void {
+    this.pressId = -1;
+  }
+
   /** `x`: where our crowd is drawn; `unitsPerPx`: track units a CSS px of drag is worth. */
   stick(drag: { id: number; dx: number }, x: number, unitsPerPx: number, half: number): Vec2 {
     if (drag.id !== this.pressId) {
       this.pressId = drag.id;
-      this.anchor = x;
+      // Usually dx is still 0. A finger that was already down (from the ring, say) starts from where it is.
+      this.anchor = x - drag.dx * unitsPerPx;
     }
     let target = this.anchor + drag.dx * unitsPerPx;
     // Dragging past the edge moves the anchor along, so turning back answers at once.

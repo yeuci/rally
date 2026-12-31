@@ -15,8 +15,8 @@ ring at the end. Portrait, PlayCanvas, server-authoritative (apps/game-server `S
 - **The ring:** the first three crowds in get +15, +10 and +5. When everyone is in, the fight starts: drag to move
   freely. Crowds that touch lose runners equally, so a crowd in two fights at once loses twice as fast. The ring
   shrinks, and pads in it are worth more and more runners. The last crowd standing wins.
-- **Rooms:** quick play fills up with bots to five crowds, and one leaves for every person who joins. A private room has
-  no bots and waits for **Start the match**. Whoever joins during a match watches it and runs in the next.
+- **Rooms:** quick play fills up with bots to five crowds, and one makes room for every person who joins, during a match
+  once it is over. A private room has no bots and waits for **Start the match**. Whoever joins during a match watches it and runs in the next.
 
 Bots play by the same rules with the same stick. In simulated matches of five bots the biggest crowd to reach the ring
 wins about a third of the time; with two crowds it nearly always does.

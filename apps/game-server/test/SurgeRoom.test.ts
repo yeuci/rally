@@ -124,6 +124,39 @@ describe('SurgeRoom', () => {
     assert.ok(me(a.room).n > 10);
   });
 
+  it('a reloaded page counts its inputs from 1 again and still steers', async () => {
+    const a = await join('Alice', { rules: FAST, bots: 1 });
+    const server = colyseus.getRoomById<SurgeRoom>(a.room.roomId);
+    send(a.room, 'input', { x: 1, y: 0, d: 0, s: 300 });
+    await waitFor(() => server.match.crowds.get(a.room.sessionId)!.input.x === 1, 'steering');
+    a.room.reconnection.enabled = false;
+    const token = a.room.reconnectionToken;
+    await a.room.leave(false);
+    await waitFor(() => !server.match.crowds.get(a.room.sessionId)!.connected, 'dropped');
+    const back = await colyseus.sdk.reconnect(token);
+    opened.push(back);
+    back.onMessage('*', () => {});
+    await waitFor(() => server.match.crowds.get(a.room.sessionId)!.connected, 'back in the same seat');
+    send(back, 'input', { x: -1, y: 0, d: 0, s: 1 });
+    await waitFor(() => server.match.crowds.get(a.room.sessionId)!.input.x === -1, 'steering again');
+  });
+
+  it('people who join a running match do not take its bots away; they go once it is over', async () => {
+    const a = await join('Alice', { rules: { countdownTime: 0.1 } });
+    const server = colyseus.getRoomById<SurgeRoom>(a.room.roomId);
+    server.bots.frozen = true;
+    await waitFor(() => server.match.phase === 'race', 'running');
+    assert.equal(server.botCount, 5 - 1);
+    for (const name of ['Bob', 'Cat', 'Dan']) await join(name);
+    assert.equal(server.match.crowds.size, 8);
+    assert.equal(server.botCount, Math.min(5 - 1, 4), 'only bots whose seats are needed leave');
+    assert.equal(server.match.phase, 'race');
+    server.match.phase = 'over';
+    server.match.timer = 0.01;
+    await waitFor(() => server.match.phase === 'countdown', 'the next match');
+    assert.equal(server.botCount, Math.max(0, 5 - 4));
+  });
+
   it('a private room waits for Start with a code, without bots', async () => {
     const a = await join('Alice', { private: true, rules: FAST });
     const server = colyseus.getRoomById<SurgeRoom>(a.room.roomId);

@@ -71,3 +71,20 @@ test('results: shapes are checked, the line says what happened, a late one never
   v.observe('over', 60_000);
   assert.equal(v.current(), 'pending');
 });
+
+test('steering: a finger already down when a race starts does not swerve the crowd', () => {
+  const s = new Steer();
+  assert.equal(s.stick({ id: 1, dx: 120 }, 0, 0.05, 6.5).x, 0, 'first seen far from where it went down');
+  assert.ok(s.stick({ id: 1, dx: 140 }, 0, 0.05, 6.5).x > 0, 'it steers from there');
+  s.reset();
+  assert.equal(s.stick({ id: 1, dx: 140 }, -3, 0.05, 6.5).x, 0, 'the next race, somewhere else');
+});
+
+test('prediction: how far ahead of the last snapshot the crowd is drawn, for the saws', () => {
+  const p = new Predictor();
+  assert.equal(p.aheadMs(50), null);
+  p.rebase({ x: 0, y: 0, vx: 0, vy: 0, n: 10 }, 13, 1000);
+  p.rttMs = 80;
+  assert.equal(p.aheadMs(1030), 110);
+  assert.equal(p.aheadMs(9000), 400, 'never runs away');
+});

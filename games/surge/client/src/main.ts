@@ -302,7 +302,7 @@ function onFx(e: FxEvent, st: SurgeStateView) {
       if (mine) {
         if (e.d > 0) pop(`+${e.d}`, '#ff9f43', true);
         hud.flash(
-          e.place === 1 ? 'First in!' : e.place === 2 ? 'Second in!' : `${e.place}th in`,
+          e.place === 1 ? 'First in!' : e.place === 2 ? 'Second in!' : e.place === 3 ? 'Third in!' : `${e.place}th in`,
           1100,
           e.d ? `+${e.d} runners` : '',
         );
@@ -331,6 +331,7 @@ function onPatch(t: number) {
     // Everyone went back to the start line: do not interpolate across that.
     remote.clear();
     predictor.reset();
+    steer.reset();
     lastMatch = st.match;
   }
   const serverMs = st.tick * DT * 1000;
@@ -461,8 +462,10 @@ function frame(dt: number) {
   // The camera follows us, or the front runner while we watch.
   const focus = live.find((c) => c.id === me) ?? [...live].sort((a, b) => b.y - a.y || b.p.n - a.p.n)[0];
   if (focus) scene.look(focus.x, focus.y, focus.p.n, dt, st.phase === 'countdown' || st.phase === 'waiting');
-  // Whole ticks arrive with the patches; the saws glide on between them.
-  const lag = renderAt === null ? 0 : renderAt / 1000 - st.tick * DT;
+  // Whole ticks arrive with the patches; the saws glide on between them. While our own crowd is predicted they have to
+  // be where they will be when it gets there; watching, they belong with the others, in the past.
+  const ahead = predicting && net ? predictor.aheadMs(now) : null;
+  const lag = ahead !== null ? ahead / 1000 : renderAt === null ? 0 : renderAt / 1000 - st.tick * DT;
   scene.update(dt, Math.max(0, st.clock / TICK_HZ + (moving ? lag : 0)));
 
   for (const c of live) {
@@ -609,6 +612,7 @@ async function boot() {
     if (!rally.isHosted) hud.setMessage('Connection lost', 'Reconnecting…');
   });
   net.room.onReconnect(() => {
+    net?.resync();
     netStatus.set('connected');
     if (!rally.isHosted) hud.setMessage(null);
     reportReconnection();
