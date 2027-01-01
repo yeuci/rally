@@ -83,6 +83,16 @@ const myLook = (page, seat) =>
     timeout: 30_000,
   });
 
+/** Things drop and settle from picture to picture: so many of them, however long a slow machine takes to draw them. */
+const pictures = (page, n) =>
+  page.evaluate(
+    (k) =>
+      new Promise((done) => {
+        const next = () => (k-- > 0 ? requestAnimationFrame(next) : done());
+        next();
+      }),
+    n,
+  );
 /** CSS px of a place in the case, as it is on the screen. */
 const where = (page, x, y) => page.evaluate(([a, b]) => window.__declare.where(a, b), [x, y]);
 /** The thing touched last lies on top. */
@@ -147,7 +157,7 @@ async function main() {
     console.log(`✓ pass-and-play for two; Player 1 takes the phone: "${await page.textContent('#panel-title')}"`);
 
     // 3. Drag what is forbidden across the case; a tap turns it.
-    await page.waitForTimeout(900); // the things drop in
+    await pictures(page, 50); // the things drop in
     const c = await page.evaluate(() => ({ ...window.__declare.sim.contraband(0) }));
     const from = await where(page, c.x, c.y);
     const to = await where(page, c.x > 0 ? -0.8 : 0.8, 0);
@@ -159,7 +169,7 @@ async function main() {
     const moved = await top(page);
     assert.equal(moved.id, c.id, 'picked up what the finger was on');
     assert.ok(Math.abs(moved.x - c.x) > 0.5, `moved from ${c.x.toFixed(2)} to ${moved.x.toFixed(2)}`);
-    await page.waitForTimeout(700); // it settles
+    await pictures(page, 40); // it settles
     const on = await where(page, moved.x, moved.y);
     await page.mouse.click(on.x, on.y);
     const turned = await top(page);
