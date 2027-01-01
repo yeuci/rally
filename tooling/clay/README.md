@@ -37,6 +37,9 @@ python clips.py <rig.glb> <out.glb> <clip>…                             # the 
 `character.py` writes a skinned mesh of a few thousand triangles and three textures: the colour, a normal map with the
 detail of the sculpture, and a mask (red: where a player's colour goes, green: roughness, blue: metal).
 
+The paint is baked from as far away as the light copy strays from the sculpture (`apart` in `transfer.py`), and the log
+says which parts needed more than usual. A part that strays far looks angular too: give it more triangles.
+
 ## Things
 
 Things without a skeleton are sculpted the same way, but share one texture sheet, so a whole suitcase full of them is one

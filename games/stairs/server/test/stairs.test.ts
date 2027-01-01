@@ -9,6 +9,7 @@ import {
   FRAME_HZ,
   LANES,
   MAX_LEAD,
+  MAX_LEAP,
   Mode,
   ROOM,
   Stairs,
@@ -84,8 +85,8 @@ test('a leap: over the steps asked for, in its time; one step is always safe, an
   run(st, 1);
   assert.deepEqual([c.s, c.mode], [5, Mode.stand], 'on soap, but only one step');
   st.act(c, { kind: 'leap', n: 99, dx: -99 });
-  run(st, leapFrames(4));
-  assert.equal(c.s, 9);
+  run(st, leapFrames(MAX_LEAP));
+  assert.equal(c.s, 5 + MAX_LEAP);
   st.act(c, { kind: 'leap', n: 1, dx: -99 });
   run(st, leapFrames(1));
   assert.equal(c.x, Math.fround(-EDGE));
@@ -339,10 +340,22 @@ test('bots: matches come to an end, no seat is better, and they do fall down', (
     const m = new StairsMatch({ seed: i + 1 });
     const bots = new BotDriver(m, i * 7 + 3);
     for (let k = 0; k < 4; k++) m.addPlayer(`b${k}`, `B${k}`, true);
-    let over = null;
+    let over: Extract<MatchEvent, { type: 'matchOver' }> | null = null;
+    let ready = false;
     for (let t = 0; t < 900 * TICK_HZ && !over; t++) {
       bots.think();
-      over = m.step(1 / TICK_HZ).find((e) => e.type === 'matchOver') ?? null;
+      for (const e of m.step(1 / TICK_HZ)) {
+        if (e.type === 'matchOver') over = e;
+        if (e.type === 'phase' && e.phase === 'play') ready = true;
+      }
+      // Every round's clock starts at zero: nobody may wait for the last one's.
+      if (ready && m.phase === 'play' && m.stairs!.frame > m.stairs!.goAt + 60) {
+        ready = false;
+        assert.ok(
+          m.stairs!.climbers.every((c) => c.leaps > 0),
+          `round ${m.round}: everybody is off within a second`,
+        );
+      }
     }
     assert.ok(over, `match ${i} ends`);
     const { summary } = over;
@@ -357,7 +370,7 @@ test('bots: matches come to an end, no seat is better, and they do fall down', (
     wins.every((w) => w > N / 4 / 2),
     `wins ${wins}`,
   );
-  assert.ok(falls > 8 && swept > 1, `${falls} falls, ${swept} swept away a match`);
+  assert.ok(falls > 25 && swept > 3, `${falls} falls, ${swept} swept away a match`);
   assert.ok(time > 90 && time < 260, `${time.toFixed(0)} s a match`);
 });
 

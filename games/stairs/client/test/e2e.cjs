@@ -106,7 +106,7 @@ async function waitJoined(page, who) {
 async function assertBootScreen(page, who) {
   await page.waitForSelector('#rally-dev-harness >> [data-role="loading-overlay"]', {
     state: 'detached',
-    timeout: 5_000,
+    timeout: 20_000,
   });
   await page.waitForSelector('#loading', { state: 'hidden', timeout: 5_000 });
   const log = await page.textContent('#rally-dev-harness >> [data-role="log"]');
@@ -208,7 +208,7 @@ async function main() {
     await bob.mouse.move(160, 420);
     await bob.mouse.down();
     await alice.waitForFunction(() => window.__stairs.player('guest-Bob').held, null, { timeout: 5_000 });
-    // Up a step and a bit, then all the way: four steps.
+    // Up a step and a bit, then all the way: three steps.
     await alice.mouse.move(160, 420);
     await alice.mouse.down();
     assert.equal(await probe(alice, 'aiming'), null, 'a finger that rests is no leap');

@@ -51,12 +51,12 @@ class Crowd {
       usage: BUFFER_DYNAMIC,
       data: this.data.buffer as ArrayBuffer,
     });
-    this.instance = new MeshInstance(source.mesh!, source.material, new GraphNode('crowd'));
+    this.instance = new MeshInstance(source.mesh!, source.material!, new GraphNode('crowd'));
     this.instance.mask = MASK_AFFECT_DYNAMIC;
     this.instance.setInstancing(this.buffer);
     this.instance.instancingCount = 0;
     const e = new Entity('crowd');
-    e.addComponent('render', { meshInstances: [this.instance], castShadows: false, receiveShadows: false });
+    e.addComponent('render', { meshInstances: [this.instance], castShadows: true, receiveShadows: false });
     parent.addChild(e);
   }
   begin() {
@@ -194,7 +194,7 @@ export function makeBathroom(
             -s * RUN + 0.02,
             hash(i + 0.5) > 0.5 ? 180 + (hash(i) - 0.5) * 16 : (hash(i) - 0.5) * 16,
             (0.72 + f * 0.36) * Math.min(1, f * 2) * breathe,
-            (0.45 + f * 0.75) * Math.min(1, f * 2) * breathe,
+            (0.75 + f * 1.05) * Math.min(1, f * 2) * breathe,
           );
         }
       if (rolling) {

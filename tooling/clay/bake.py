@@ -79,7 +79,7 @@ def lightmap(objects, out, size=1024, samples=160, name="light", detail=None, qu
 
 def borrow(o, light, small=60):
     """A face so thin in the light map that it covers no pixel was never lit and would be a black spot. It gets the
-    place of a lit one next to it instead."""
+    place of a lit one next to it instead, or the light of one close by."""
     size = len(light)
     bm = bmesh.new()
     bm.from_mesh(o.data)
@@ -112,6 +112,18 @@ def borrow(o, light, small=60):
                     k[uv].uv = there.get(k.vert, m.link_loop_prev)[uv].uv
                 left.discard(f)
                 break
+    # Nothing but slivers all round (the stroke of a letter): as light as what faces the same way close by.
+    lit = [(f.calc_center_median(), f.normal.copy(), f) for f in bm.faces if left and f not in left and not dark(f)]
+    for f in list(left):
+        at = f.calc_center_median()
+        alike = [(c - at).length_squared if normal.dot(f.normal) > 0.9 else 1e9 for c, normal, _ in lit]
+        if not alike or min(alike) > 4:
+            continue
+        loops = lit[alike.index(min(alike))][2].loops
+        middle = sum((l[uv].uv for l in loops), loops[0][uv].uv * 0) / len(loops)
+        for l in f.loops:
+            l[uv].uv = middle
+        left.discard(f)
     bm.to_mesh(o.data)
     bm.free()
     return n - len(left)

@@ -15,8 +15,8 @@ export interface Hud {
   render(state: StairsStateView, me: string, result: ResultMessage | 'pending' | null, tip: string): void;
   /** The names over the others: `head` finds where, false = off screen. */
   tags(state: StairsStateView, me: string, head: (id: string, out: { x: number; y: number }) => boolean): void;
-  /** How high everybody is, `s` steps up: the ladder at the side. */
-  ladder(state: StairsStateView, me: string, height: (id: string) => number): void;
+  /** How high everybody and the wave are, in steps: the ladder at the side. */
+  ladder(state: StairsStateView, me: string, height: (id: string) => number, wave: number): void;
   /** Overrides the game's own banner (errors, "Joining…"); null returns to it. */
   setMessage(title: string | null, sub?: string): void;
   /** Big one-shot title ("Hold on!"). */
@@ -42,6 +42,7 @@ export function createHud(on: { start(): void }): Hud {
   const chips = new Map<string, { el: HTMLElement; key: string }>();
   const labels = new Map<string, HTMLElement>();
   const dots = new Map<string, HTMLElement>();
+  const wash = rungs.appendChild(document.createElement('u'));
   const text = (el: HTMLElement, s: string) => {
     if (el.textContent !== s) el.textContent = s;
   };
@@ -103,7 +104,7 @@ export function createHud(on: { start(): void }): Hud {
       banner.classList.toggle('results', state.phase === 'over');
       const playing = state.phase === 'ready' || state.phase === 'play' || state.phase === 'score';
       round.hidden = clock.hidden = !playing;
-      const line = `Round ${state.round} <span>First to ${state.bells} bells</span>`;
+      const line = `Round ${state.round} <span>First to ${state.bells} ${state.bells === 1 ? 'bell' : 'bells'}</span>`;
       if (line !== lastRound) round.innerHTML = lastRound = line;
       const secs = Math.max(0, Math.ceil(state.timer));
       text(clock, state.phase === 'play' ? String(secs) : state.phase === 'ready' ? '…' : '✓');
@@ -132,7 +133,7 @@ export function createHud(on: { start(): void }): Hud {
         const rows = players
           .map(
             ([id, p]) =>
-              `<li class="${id === me ? 'me' : ''}">${p.place}<i style="background:${color(p.slot)}"></i>${id === me ? 'You' : esc(p.name)}<b>${'🔔'.repeat(p.bells) || '–'}</b></li>`,
+              `<li class="${id === me ? 'me' : ''}">${p.place}<i style="background:${color(p.slot)}"></i>${id === me ? 'You' : esc(p.name)}<b>${'<em class="bell"></em>'.repeat(p.bells) || '–'}</b></li>`,
           )
           .join('');
         const winner = state.players.get(state.winner);
@@ -202,10 +203,12 @@ export function createHud(on: { start(): void }): Hud {
         } else if (!seen.has(id)) el.hidden = true;
       }
     },
-    ladder(state, me, height) {
+    ladder(state, me, height, wave) {
       const on = state.phase === 'play' || state.phase === 'ready' || state.phase === 'score';
       rungs.hidden = !on;
       if (!on) return;
+      wash.hidden = state.phase !== 'play' || wave > TOP || wave < 0;
+      wash.style.bottom = `${((wave / TOP) * 100).toFixed(1)}%`;
       state.players.forEach((p, id) => {
         let el = dots.get(id);
         if (!el) {

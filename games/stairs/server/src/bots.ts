@@ -1,4 +1,4 @@
-import { FRAME_HZ, LANES, MAX_SIDE, TICK_HZ, TOP } from './constants.ts';
+import { FRAME_HZ, LANES, MAX_LEAP, MAX_SIDE, TICK_HZ, TOP } from './constants.ts';
 import { mulberry32 } from './common.ts';
 import type { StairsMatch } from './match.ts';
 import { type Climber, Mode, type Stairs, laneOf, laneX } from './sim.ts';
@@ -6,6 +6,8 @@ import { type Climber, Mode, type Stairs, laneOf, laneX } from './sim.ts';
 export const BOT_NAMES = ['Biscuit', 'Pickle', 'Waffles', 'Noodle', 'Turnip', 'Mochi'];
 
 interface Mind {
+  /** Every round has a clock of its own, which starts at zero. */
+  round: string;
   /** The frame they next do something of their own accord. */
   at: number;
   /** How they are: quick hands hold on in time, bold ones leap far. */
@@ -48,9 +50,10 @@ export class BotDriver {
     const { frame } = stairs;
     let mind = this.minds.get(c.id);
     if (!mind) {
-      mind = { at: 0, quick: 0.3 + rng() * 0.6, bold: rng(), about: '', grab: Infinity };
+      mind = { round, at: 0, quick: 0.3 + rng() * 0.6, bold: rng(), about: '', grab: Infinity };
       this.minds.set(c.id, mind);
     }
+    if (mind.round !== round) Object.assign(mind, { round, at: 0 });
     const hold = (on: boolean) => c.held !== on && this.match.act(c.id, { kind: 'grip', on });
 
     // Something that calls for a firm grip: decide once how late they are.
@@ -60,7 +63,7 @@ export class BotDriver {
     if (about && about !== mind.about) {
       mind.about = about;
       const late = wave ? 0.08 : 0.2;
-      const lapse = rng() > (wave ? 0.6 + mind.quick * 0.3 : 0.42 + mind.quick * 0.4);
+      const lapse = rng() > (wave ? 0.5 + mind.quick * 0.3 : 0.3 + mind.quick * 0.4);
       mind.grab = lapse ? Infinity : frame + (late + rng() * (wave ? 0.25 : 0.22)) * FRAME_HZ;
     }
     if (about) {
@@ -90,7 +93,7 @@ export class BotDriver {
     if (frame < mind.at && !(duck && rng() < (3 + mind.quick * 4) / TICK_HZ)) return;
     const go = this.choose(stairs, c, mind);
     if (go) this.match.act(c.id, { kind: 'leap', ...go });
-    mind.at = frame + (0.5 + rng() * (0.9 - mind.quick * 0.35)) * FRAME_HZ;
+    mind.at = frame + (0.35 + rng() * (0.9 - mind.quick * 0.35)) * FRAME_HZ;
   }
 
   private choose(stairs: Stairs, c: Climber, mind: Mind): { n: number; dx: number } | null {
@@ -98,12 +101,12 @@ export class BotDriver {
     const lane = laneOf(c.x);
     const ducks = stairs.ducks();
     let best = { v: -Infinity, n: 1, dx: 0 };
-    for (let n = 1; n <= Math.min(4, TOP - c.s); n++)
+    for (let n = 1; n <= Math.min(MAX_LEAP, TOP - c.s); n++)
       for (let l = Math.max(0, lane - 2); l <= Math.min(LANES - 1, lane + 2); l++) {
         const dx = laneX(l) - c.x;
         if (Math.abs(dx) > MAX_SIDE) continue;
         const foam = n > 1 && c.s + n < TOP ? stairs.foam(c.s + n, l) : 0;
-        let v = n - (foam ? 1 + n * 0.5 * (1.3 - mind.bold) : 0) - Math.abs(dx) * 0.12 + rng() * 0.8;
+        let v = n - (foam ? 0.4 + n * 0.4 * (1.3 - mind.bold) : 0) - Math.abs(dx) * 0.12 + rng() * 0.8;
         // Not where a duck is about to be.
         if (ducks.some((d) => Math.abs(d.x - laneX(l)) < 0.9 && d.s > c.s + n - 1 && d.s < c.s + n + 4.5)) v -= 2.5;
         if (v > best.v) best = { v, n, dx };

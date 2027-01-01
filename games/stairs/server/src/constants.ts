@@ -29,9 +29,9 @@ export const LANE = 1.1;
 export const EDGE = (LANES * LANE) / 2 - 0.4;
 
 // --- leaping, in frames and steps --------------------------------------------------------------------------------
-export const MAX_LEAP = 4;
+export const MAX_LEAP = 3;
 /** A leap over `n` steps takes this long. */
-export const leapFrames = (n: number) => 17 + n * 6;
+export const leapFrames = (n: number) => 20 + n * 7;
 /** Sideways, at most this far in one leap. */
 export const MAX_SIDE = 2.4;
 /** A long leap onto soap: this long to grab hold. */
@@ -41,11 +41,11 @@ export const STEADY_FRAMES = 24;
 /** Back on one's feet after a fall. */
 export const UP_FRAMES = 30;
 /** Steps lost: by slipping after a leap over `n`, … */
-export const slipFall = (n: number) => 4 + n;
+export const slipFall = (n: number) => 4 + 2 * n;
 /** … under the wave, to a duck, and to somebody else who comes tumbling down. */
-export const WAVE_FALL = 6;
-export const DUCK_FALL = 5;
-export const BOWL_FALL = 4;
+export const WAVE_FALL = 10;
+export const DUCK_FALL = 7;
+export const BOWL_FALL = 6;
 
 /** How close somebody has to be to be bowled over: to the side, and in steps. */
 export const BOWL_SIDE = 1.05;
@@ -60,7 +60,7 @@ export const ROOM = 0.72;
 
 // --- what comes down ---------------------------------------------------------------------------------------------
 /** Steps a second. */
-export const WAVE_SPEED = 6.5;
+export const WAVE_SPEED = 7.5;
 /** The wave gathers this many steps behind the bell. */
 export const STEP_FROM = 5;
 export const WAVE_FROM = TOP + STEP_FROM;

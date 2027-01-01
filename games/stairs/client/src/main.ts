@@ -236,7 +236,7 @@ const MENU = {
   help: [
     {
       title: 'Leap',
-      text: 'Flick up and let go: the longer the flick, the more steps, up to four. A tap is one step.',
+      text: 'Flick up and let go: the longer the flick, the more steps, up to three. A tap is one step.',
     },
     { title: 'Sideways', text: 'Flick at an angle. The ring shows where you land: red means soap.' },
     {
@@ -377,7 +377,7 @@ const TIPS = {
   hold: 'Wobbling? Rest a finger on the screen to hold on',
 };
 function tip(st: StairsStateView): string {
-  if (st.phase !== 'play' || press) return '';
+  if (ART || st.phase !== 'play' || press) return '';
   if (leaps < 2) return TIPS.leap;
   return grabs === 0 && leaps < 12 ? TIPS.hold : '';
 }
@@ -442,7 +442,7 @@ function frame(dt: number) {
   results.observe(st.phase, performance.now());
   hud.render(st, me, results.current(), tip(st));
   hud.tags(st, me, scene.head);
-  hud.ladder(st, me, heightOf);
+  hud.ladder(st, me, heightOf, forecast.stairs?.waveS(forecast.frame) ?? -1);
 }
 app.on('update', (dt: number) => frame(Math.min(dt, 0.1)));
 
@@ -678,6 +678,12 @@ if (import.meta.env.DEV) {
     startLocal: (names: string[], seed: number, rules?: Partial<MatchRules>) => startLocal(names, seed, rules),
     hold(on: boolean) {
       localHold = on;
+      // Not a hair moves until the picture is taken.
+      app.timeScale = on ? 0 : 1;
+    },
+    /** Software rendering takes seconds for a big picture: none while the moment is being found. */
+    draw(on: boolean) {
+      app.autoRender = on;
     },
     /** Show a held match as it is now. */
     sync() {
@@ -685,7 +691,10 @@ if (import.meta.env.DEV) {
     },
     /** Let the scene catch up with the held state. */
     settle(seconds: number) {
-      for (let t = 0; t < seconds; t += 1 / 60) frame(1 / 60);
+      for (let t = 0; t < seconds; t += 1 / 60) {
+        frame(1 / 60);
+        app.systems.fire('animationUpdate', 1 / 60);
+      }
     },
     bones: () => (app.root.findByName('club')?.parent as { name: string } | null)?.name ?? null,
     artView: (v: Parameters<StairsScene['setArtView']>[0]) => scene?.setArtView(v),

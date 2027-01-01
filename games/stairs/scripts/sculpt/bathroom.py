@@ -47,7 +47,7 @@ def tiles(n, dark, light, grout, seed, gap=0.045, round_=0.10, gloss=0.35):
 def draw_tread():
     """A lane is half the picture wide. Dark enough for white soap to stand out on."""
     side = np.abs(X - 0.5) - 0.25
-    a = blend((0.58, 0.83, 0.84), (0.36, 0.68, 0.75), np.clip(side / 0.004 + 0.5, 0, 1))
+    a = blend((0.40, 0.72, 0.79), (0.26, 0.58, 0.70), np.clip(side / 0.004 + 0.5, 0, 1))
     speck = noise(70, 5, 1)
     a = blend(a, (0.80, 0.93, 0.92), (speck - 0.82) * 6)
     a = blend(a, (0.24, 0.55, 0.64), (noise(90, 6, 1) - 0.86) * 7)
@@ -161,6 +161,8 @@ for q in (-1, 1):
     faces = [tuple(range(n)), tuple(range(n, 2 * n))[::-1]] + [
         (i, i + n, (i + 1) % n + n, (i + 1) % n) for i in range(n)
     ]
+    # Mirrored, they would all face inwards.
+    faces = faces if q > 0 else [f[::-1] for f in faces]
     o = w.raw(points, faces, 0, 0, 0, "mosaic")
     for d in o.data.uv_layers.active.data:
         d.uv = (d.uv[0] / 1.4, d.uv[1] / 1.4)

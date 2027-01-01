@@ -297,7 +297,7 @@ export class StairsMatch {
       const time = (stairs.frame - stairs.goAt) / FRAME_HZ;
       p.fastest = p.fastest ? Math.min(p.fastest, time) : time;
       if (p.fell === 0) p.clean = true;
-      if (p.lost >= 8) p.comeback = true;
+      if (p.lost >= 15) p.comeback = true;
     }
   }
 

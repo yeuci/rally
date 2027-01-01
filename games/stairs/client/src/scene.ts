@@ -9,6 +9,7 @@ import {
   SHADOW_PCF3_32F,
   type StandardMaterial,
   TONEMAP_NEUTRAL,
+  Texture,
   Vec3,
 } from 'playcanvas';
 import { BELL, type Bathroom, RISE, RUN, makeBathroom } from './bathroom.ts';
@@ -135,7 +136,7 @@ export function createStairsScene(
       normalOffsetBias: 0.04,
       shadowBias: 0.2,
       // As dark as the baked ones: there the sky still lights the steps.
-      shadowIntensity: 0.6,
+      shadowIntensity: 0.45,
       mask: MASK_AFFECT_DYNAMIC,
     });
     root.addChild(e);
@@ -190,25 +191,26 @@ export function createStairsScene(
   };
 
   // --- where our leap goes: a ring on the step ---
-  const picture = (paint: (g: CanvasRenderingContext2D) => void) => {
-    const c = document.createElement('canvas');
-    c.width = c.height = 96;
-    paint(c.getContext('2d')!);
-    return c;
-  };
-  const target = picture((g) => {
-    g.strokeStyle = g.fillStyle = '#fff';
-    g.lineWidth = 9;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  const g = canvas.getContext('2d')!;
+  const disc = (r: number, alpha: number) => {
+    g.fillStyle = `rgba(255,255,255,${alpha})`;
     g.beginPath();
-    g.arc(48, 48, 40, 0, 7);
-    g.stroke();
-    g.beginPath();
-    g.arc(48, 48, 15, 0, 7);
+    g.arc(64, 64, r, 0, 7);
     g.fill();
-  });
+  };
+  disc(60, 1);
+  g.globalCompositeOperation = 'destination-out';
+  disc(44, 1);
+  g.globalCompositeOperation = 'source-over';
+  disc(44, 0.35);
+  disc(20, 1);
+  const target = new Texture(app.graphicsDevice, { name: 'target', width: 128, height: 128, mipmaps: true });
+  target.setSource(canvas);
   const glowing = (color: Color) => {
     const m = makeBlobMaterial(app);
-    m.opacityMap!.setSource(target);
+    m.opacityMap = target;
     m.emissive = color;
     m.opacity = 0.95;
     // Over the suds: one has to see it.
@@ -216,7 +218,7 @@ export function createStairsScene(
     m.update();
     return m;
   };
-  const [safe, risky] = [glowing(new Color(1, 1, 1)), glowing(new Color(1, 0.16, 0.1))];
+  const [safe, risky] = [glowing(new Color(0.12, 1, 0.2)), glowing(new Color(1, 0.06, 0.05))];
   const marker = flat(safe, 'marker');
 
   // --- state ---
@@ -340,12 +342,6 @@ export function createStairsScene(
   function frame(show: Show | null, dt: number) {
     const { width, height } = app.graphicsDevice.canvas.getBoundingClientRect();
     const [w, h] = [Math.max(1, width), Math.max(1, height)];
-    if (art) {
-      camera.camera!.fov = art.fov ?? FOV;
-      camera.setPosition(...art.from);
-      camera.lookAt(...art.to);
-      return;
-    }
     // Narrow phones look from further away, so that the stairs are always seen from rail to rail.
     far = Math.max(1, Math.min(2, 0.83 / (w / h)));
     unitsPerPx = (2 * 13.4 * far * Math.tan((FOV * Math.PI) / 360) * (w / h)) / w;
@@ -368,6 +364,12 @@ export function createStairsScene(
     const k = 1 - Math.exp(-speed * dt);
     focus.s += (s - focus.s) * k;
     focus.x += (x - focus.x) * k;
+    if (art) {
+      camera.camera!.fov = art.fov ?? FOV;
+      camera.setPosition(...art.from);
+      camera.lookAt(...art.to);
+      return;
+    }
     const [y, z] = [focus.s * RISE, -focus.s * RUN];
     eye.set(focus.x, y + 7.8 * far, z + 12 * far);
     aimAt.set(focus.x * 0.6, y + 1.4, z - 2);
@@ -408,9 +410,9 @@ export function createStairsScene(
       marker.enabled = !!aim;
       if (aim) {
         marker.render!.material = aim.risky ? risky : safe;
-        const size = (aim.live ? 0.92 : 0.6) + Math.sin(time * 9) * 0.05;
+        const size = (aim.live ? 1.12 : 0.75) + Math.sin(time * 9) * 0.05;
         marker.setLocalPosition(aim.x, aim.s * RISE + 0.05, -aim.s * RUN);
-        marker.setLocalScale(size, 1, size * 0.8);
+        marker.setLocalScale(size, 1, size * 0.85);
       }
       // What a phone shows of it, and a little more.
       room.update(dt, show?.stairs ?? null, show?.frame ?? 0, focus.s - 9, focus.s + 26, swing);

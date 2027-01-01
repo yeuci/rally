@@ -4,8 +4,8 @@
 #   rig.glb   a KayKit adventurer (its skeleton and clips are used, not its looks), see tooling/clay/README.md
 #   what      any of: clips bather drizzle snorkel scrub things bathroom (default: all of them, one after the other)
 #
-# PYTHON names the Python with Blender's `bpy` (default python3). A character takes about 40 s, the bathroom a minute or
-# two. The bathroom needs the things first.
+# PYTHON names the Python with Blender's `bpy` (default python3). A character takes about 40 s, the bathroom three
+# minutes. The bathroom needs the things first.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 clay="$here/../../../../tooling/clay"

@@ -70,12 +70,15 @@ interface Moment {
   view?: { from: [number, number, number]; to: [number, number, number]; fov?: number };
   /** Seconds of the match that go by before the picture is taken. */
   after?: number;
+  /** Seconds the scene has before that to get into its pose. */
+  pose?: number;
 }
 /** Play seeds from `from` until `until` (over the match `m`, its stairs `st` and our player `c`) holds; hold it. */
-async function play(page: Page, from: number, until: string, { view, after = 0.4 }: Moment = {}) {
+async function play(page: Page, from: number, until: string, { view, after = 0.4, pose = 1.2 }: Moment = {}) {
   const ok = await page.evaluate(`(() => {
     const k = window.__stairs;
     k.hold(true);
+    k.draw(false);
     for (let seed = ${from}; seed < ${from} + 60; seed++) {
       k.startLocal(${JSON.stringify(NAMES)}, seed);
       const m = k.local.match;
@@ -103,10 +106,14 @@ async function play(page: Page, from: number, until: string, { view, after = 0.4
   if (!ok) throw new Error(`never reached: ${until}`);
   await page.waitForFunction('window.__stairs.shown', undefined, { timeout: 60_000 });
   // The suds swell, everybody gets into their pose, and a little of the match goes by.
-  await page.evaluate('window.__stairs.settle(1.2)');
-  await page.evaluate('window.__stairs.hold(false)');
-  await page.evaluate(`window.__stairs.settle(${after})`);
-  await page.evaluate('window.__stairs.hold(true)');
+  await page.evaluate(`(() => {
+    const k = window.__stairs;
+    k.settle(${pose});
+    k.hold(false);
+    k.settle(${after});
+    k.hold(true);
+    k.draw(true);
+  })()`);
 }
 const BIG = { dpr: 2, maxBytes: 400 * KB, hud: false };
 
@@ -120,7 +127,7 @@ const SHOTS: Shot[] = [
     viewport: { width: 512, height: 512 },
     async stage(page) {
       await play(page, 1, `m.phase === 'score' && m.ringer === 'p0' && m.timer < 3.6`, {
-        view: { from: [0.5, 1.5, 6.4], to: [0.1, 1.35, 0], fov: 30 },
+        view: { from: [0.5, 0.9, 6.6], to: [0, 1.85, 0], fov: 34 },
       });
     },
   },
@@ -135,6 +142,8 @@ const SHOTS: Shot[] = [
       await play(page, 1, `m.phase === 'play' && falling.length >= 2 && near(5) >= 4 && c.s > 8`, {
         view: { from: [-2.4, 4.6, 8.6], to: [0.3, 0.9, -1.2], fov: 38 },
         after: 0.1,
+        // Everybody in mid-tumble is the right way up to be recognised.
+        pose: 1.35,
       });
     },
   },
@@ -146,10 +155,15 @@ const SHOTS: Shot[] = [
     height: 1500,
     viewport: { width: 600, height: 750 },
     async stage(page) {
-      await play(page, 1, `m.phase === 'play' && wave > c.s + 3 && wave < c.s + 5 && near(4) >= 4 && c.s > 6`, {
-        view: { from: [0, 6.2, 11.5], to: [0, 1.2, -2], fov: 40 },
-        after: 0.1,
-      });
+      await play(
+        page,
+        1,
+        `m.phase === 'play' && wave > c.s + 2.5 && wave < c.s + 5 && near(5) >= 4 && c.s > 6 && c.mode !== 3`,
+        {
+          view: { from: [0, 6.2, 11.5], to: [0, 1.2, -2], fov: 40 },
+          after: 0.1,
+        },
+      );
     },
   },
   {
@@ -169,9 +183,14 @@ const SHOTS: Shot[] = [
     ...PHONE,
     hud: true,
     async stage(page) {
-      await play(page, 5, `m.phase === 'play' && wave > c.s + 4 && wave < c.s + 6 && near(6) >= 4 && c.s > 12`, {
-        after: 0.1,
-      });
+      await play(
+        page,
+        5,
+        `m.phase === 'play' && wave > c.s + 4 && wave < c.s + 7 && near(7) >= 4 && c.s > 9 && c.mode !== 3`,
+        {
+          after: 0.1,
+        },
+      );
     },
   },
   {
@@ -183,7 +202,7 @@ const SHOTS: Shot[] = [
       await play(
         page,
         2,
-        `m.round >= 3 && m.phase === 'play' && st.ducks().filter((d) => d.s > c.s && d.s < c.s + 14).length >= 2 && near(8) >= 4 && c.s > 6`,
+        `m.round >= 2 && m.phase === 'play' && st.ducks().filter((d) => d.s > c.s && d.s < c.s + 13).length >= 2 && near(8) >= 4 && c.s > 6 && c.mode !== 3`,
         {
           after: 0.1,
         },

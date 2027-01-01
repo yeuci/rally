@@ -6,7 +6,7 @@ server-authoritative (apps/game-server `StairsRoom`, rules in `@rally/game-stair
 
 ## How to play
 
-- **Leap:** flick up and let go. The longer the flick, the more steps, four at most; at an angle it goes sideways too.
+- **Leap:** flick up and let go. The longer the flick, the more steps, three at most; at an angle it goes sideways too.
   The ring shows where you land: red means soap. A tap is a single step.
 - **Soap:** a single step is always safe. After a longer leap onto soap you wobble: hold on at once, or you slip.
 - **Hold on:** rest a finger on the screen. You cannot be washed away or bowled over, but you do not get anywhere either.
@@ -19,7 +19,7 @@ server-authoritative (apps/game-server `StairsRoom`, rules in `@rally/game-stair
 - **Rooms:** quick play fills up with bots to four players, and one leaves for every person who joins. A private room
   has no bots and waits for **Start the match**.
 
-In simulated bot matches a match takes about two and a half minutes, and no seat wins more often than another.
+In simulated bot matches a match takes a little over two minutes, and no seat wins more often than another.
 
 ## The rules run on both sides
 

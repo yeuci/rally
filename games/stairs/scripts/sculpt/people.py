@@ -112,7 +112,7 @@ def bather():
         Part("eyes", eyes, *EYE_BOX, gaze((0.10, 0.22, 0.34), 0.095, -0.1), ("head",), 280, 0.0035, texture=2.4),
         Part("brow", brows(0.275, 0.315, 0.262, 1.6), *BROW_BOX, flat(dark, 0.7), ("head",), 110, 0.005),
         Part("tache", tache, (-0.38, -0.6, 1.40), (0.38, -0.32, 1.70), flat(dark, 0.45), ("head",), 360, 0.0045),
-        Part("cap", cap, (-0.6, -0.6, 1.55), (0.6, 0.55, 2.22), SHINY, ("head",), 420, 0.0075),
+        Part("cap", cap, (-0.6, -0.6, 1.55), (0.6, 0.55, 2.22), SHINY, ("head",), 640, 0.0075),
         Part("rim", rim, (-0.62, -0.62, 1.60), (0.62, 0.58, 1.98), flat(WHITE, 0.35), ("head",), 300, 0.0055, True),
         Part("strap", strap, (-0.62, -0.1, 1.22), (0.62, 0.12, 1.90), flat(WHITE, 0.4), ("head",), 140, 0.0055, True),
         Part(
@@ -226,7 +226,7 @@ def drizzle():
             (0.66, 0.72, 2.34),
             paint(SHINY, (seams, tuple(0.72 * c for c in SEAT), 0.3, 0, 0.006, 1)),
             ("head",),
-            460,
+            680,
             0.0075,
         ),
         Part("rim", rim, (-0.8, -0.8, 1.40), (0.8, 1.0, 2.12), SHINY, ("head",), 520, 0.0075),

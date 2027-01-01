@@ -93,7 +93,7 @@ export const newClimber = (id: string, x: number): Climber => ({
 });
 
 /** Frames between ducks on each level (0 = none), and how many lanes of a step stay dry. */
-const DUCK_GAP = [0, 0, 160, 130, 110];
+const DUCK_GAP = [0, 0, 120, 95, 75];
 const level = (n: number) => Math.max(1, Math.min(DUCK_GAP.length - 1, n));
 
 /**
@@ -129,7 +129,7 @@ export class Stairs {
     this.waveAt = goAt + this.pause(0);
   }
   private pause(wave: number) {
-    return Math.round((3.6 + chance(this.seed, wave, 901) * 2.6) * FRAME_HZ);
+    return Math.round((2 + chance(this.seed, wave, 901) * 2) * FRAME_HZ);
   }
 
   add(c: Climber) {
@@ -339,6 +339,6 @@ export function foamAt(seed: number, lvl: number, wash: number, s: number, lane:
   if (lane === first) return 0;
   // Fewer dry spots further up and in later rounds.
   const second = Math.floor(chance(seed, wash, s, 2) * LANES);
-  if (lane === second && chance(seed, wash, s, 3) > 0.45 + 0.08 * lvl + s / 160) return 0;
+  if (lane === second && chance(seed, wash, s, 3) > 0.45 + 0.08 * lvl + s / 110) return 0;
   return 0.55 + chance(seed, wash, s, 10 + lane) * 0.45;
 }
