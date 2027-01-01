@@ -89,7 +89,7 @@ def lay_out(pairs, margin=0.004):
     )
 
 
-def bake(clay, rounds, out, name, size=1024, say=print):
+def bake(clay, rounds, out, name, size=1024, say=print, reach=1.0):
     """The three textures. `rounds`: lists of (sculpture, light copy) baked together; parts that touch each other go in
     different rounds, so neighbours do not get in the way."""
     scene = bpy.context.scene
@@ -149,8 +149,8 @@ def bake(clay, rounds, out, name, size=1024, say=print):
                 high.hide_render = low.hide_render = False
             for high, low in pairs:
                 only(high, low)
-                settings.cage_extrusion = 0.006 if high["thin"] else 0.02
-                settings.max_ray_distance = 0.014 if high["thin"] else 0.05
+                settings.cage_extrusion = reach * (0.006 if high["thin"] else 0.02)
+                settings.max_ray_distance = reach * (0.014 if high["thin"] else 0.05)
                 ops.object.bake(type="EMIT" if color else "NORMAL")
             for high, low in pairs:
                 high.hide_render = low.hide_render = True

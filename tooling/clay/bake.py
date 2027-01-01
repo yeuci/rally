@@ -4,6 +4,7 @@ import json
 import os
 
 import bpy
+import bmesh
 import numpy as np
 from PIL import Image, ImageFilter
 
@@ -17,8 +18,9 @@ LIGHT_SCALE = 4.0
 REFLECTION_SCALE = 64.0
 
 
-def lightmap(objects, out, size=1024, samples=160):
-    """A second set of UVs over all `objects` together, and the light that falls on them, in <out>/light.webp."""
+def lightmap(objects, out, size=1024, samples=160, name="light", detail=None, quality=92, angle=1.1):
+    """A second set of UVs over all `objects` together, and the light that falls on them, in <out>/<name>.webp.
+    `detail`: by an object's name, how much finer (or coarser) than the rest it is stored."""
     scene = bpy.context.scene
     for o in objects:
         o.data.uv_layers.active = o.data.uv_layers.new(name="light")
@@ -28,8 +30,19 @@ def lightmap(objects, out, size=1024, samples=160):
     bpy.context.view_layer.objects.active = objects[0]
     ops.object.mode_set(mode="EDIT")
     ops.mesh.select_all(action="SELECT")
-    ops.uv.smart_project(angle_limit=1.1, island_margin=0.0015, area_weight=0.3, scale_to_bounds=False)
+    ops.uv.smart_project(angle_limit=angle, island_margin=0.0015, area_weight=0.3, scale_to_bounds=False)
     ops.object.mode_set(mode="OBJECT")
+    if detail:
+        for o in objects:
+            uv = o.data.uv_layers.active.data
+            a = np.empty(len(uv) * 2, np.float32)
+            uv.foreach_get("uv", a)
+            uv.foreach_set("uv", a * detail.get(o.name, 1.0))
+        ops.object.mode_set(mode="EDIT")
+        ops.mesh.select_all(action="SELECT")
+        ops.uv.select_all(action="SELECT")
+        ops.uv.pack_islands(margin=0.0012, rotate=True, shape_method="AABB")
+        ops.object.mode_set(mode="OBJECT")
 
     light = data.images.new("light", size, size, float_buffer=True)
     light.colorspace_settings.name = "Linear Rec.709"
@@ -53,13 +66,55 @@ def lightmap(objects, out, size=1024, samples=160):
     scene.cycles.use_denoising = False
     scene.render.bake.margin = 4
     ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"})
-    for name, v in metal.items():
-        materials[name].node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value = v
+    for metallic, v in metal.items():
+        materials[metallic].node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value = v
     a = np.empty(size * size * 4, np.float32)
     light.pixels.foreach_get(a)
     a = a.reshape(size, size, 4)[::-1, :, :3]
+    borrowed = sum(borrow(o, a.max(axis=2)) for o in objects)
+    print("light:", borrowed, "slivers take their neighbour's")
     im = Image.fromarray((np.clip(a / LIGHT_SCALE, 0, 1) ** (1 / 2.2) * 255 + 0.5).astype(np.uint8))
-    im.filter(ImageFilter.MedianFilter(3)).save(f"{out}/light.webp", quality=92, method=6)
+    im.filter(ImageFilter.MedianFilter(3)).save(f"{out}/{name}.webp", quality=quality, method=6)
+
+
+def borrow(o, light, small=60):
+    """A face so thin in the light map that it covers no pixel was never lit and would be a black spot. It gets the
+    place of a lit one next to it instead."""
+    size = len(light)
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    uv = bm.loops.layers.uv.active
+
+    def dark(f):
+        at = [l[uv].uv for l in f.loops]
+        middle = sum(at, at[0] * 0) / len(at)
+        for p in [middle] + [middle.lerp(c, 0.6) for c in at]:
+            x, y = min(size - 1, max(0, int(p.x * size))), min(size - 1, max(0, int((1 - p.y) * size)))
+            if light[y, x] > 0:
+                return False
+        return True
+
+    def pixels(f):
+        at = [l[uv].uv for l in f.loops]
+        return abs(sum((at[i] - at[0]).cross(at[i + 1] - at[0]) for i in range(1, len(at) - 1))) / 2 * size * size
+
+    left = {f for f in bm.faces if pixels(f) < small and dark(f)}
+    n = len(left)
+    for _ in range(3):
+        for f in list(left):
+            for l in f.loops:
+                lit = [m for m in l.link_loops if m.face not in left]
+                if not lit or dark(lit[0].face):
+                    continue
+                m = lit[0]
+                there = {m.vert: m, m.link_loop_next.vert: m.link_loop_next}
+                for k in f.loops:
+                    k[uv].uv = there.get(k.vert, m.link_loop_prev)[uv].uv
+                left.discard(f)
+                break
+    bm.to_mesh(o.data)
+    bm.free()
+    return n - len(left)
 
 
 def reflections(at, to, out):
@@ -88,20 +143,27 @@ def reflections(at, to, out):
     os.remove(r.filepath)
 
 
-def export(objects, pictures, bumps, out, name):
-    """<name>.glb (materials by name only), a WebP per picture, and <name>.json: how to rebuild the materials."""
+def picture(im, path):
+    """A Blender image as a WebP file."""
+    Image.fromarray(surfaces.pixels(im)).save(path, quality=88, method=6)
+
+
+def export(objects, pictures, bumps, out, name, elsewhere=None):
+    """<name>.glb (materials by name only), a WebP per picture, and <name>.json: how to rebuild the materials.
+    `elsewhere`: materials whose picture is written by somebody else, and whether they have a normal map too."""
+    elsewhere = elsewhere or {}
     materials = {m.name: m for o in objects for m in o.data.materials}
     for kind, images in (("", pictures), ("-normal", bumps)):
         for key, im in images.items():
-            Image.fromarray(surfaces.pixels(im)).save(f"{out}/{key}{kind}.webp", quality=88, method=6)
+            picture(im, f"{out}/{key}{kind}.webp")
     table = {
         m.name: {
             "rough": round(m["rough"], 3),
             "metal": round(m["metal"], 3),
             "glow": round(m["glow"], 3),
             "color": [round(c, 4) for c in m["color"]],
-            "picture": m.name in pictures,
-            "bumps": m.name in bumps,
+            "picture": m.name in pictures or m.name in elsewhere,
+            "bumps": m.name in bumps or elsewhere.get(m.name, False),
         }
         for m in materials.values()
     }

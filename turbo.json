@@ -148,6 +148,15 @@
         "../scripts/**"
       ]
     },
+    "@rally/game-golf#typecheck": {
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "../scripts/**"
+      ]
+    },
     "@rally/game-surge#lint": {
       "inputs": [
         "$TURBO_DEFAULT$",
@@ -167,6 +176,12 @@
       ]
     },
     "@rally/game-nap#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "../scripts/**"
+      ]
+    },
+    "@rally/game-golf#lint": {
       "inputs": [
         "$TURBO_DEFAULT$",
         "../scripts/**"

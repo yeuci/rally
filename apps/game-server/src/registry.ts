@@ -5,6 +5,7 @@
  * what a client sends to `onCreate`, so `gameId` and `maxClients` here are authoritative.
  */
 import { defineRoom } from 'colyseus';
+import { GolfRoom } from './rooms/GolfRoom.js';
 import { GunRunRoom } from './rooms/GunRunRoom.js';
 import { HelloRoom } from './rooms/HelloRoom.js';
 import { KeepRoom } from './rooms/KeepRoom.js';
@@ -27,6 +28,7 @@ export const rooms = {
   outnumber: defineRoom(OutnumberRoom, { gameId: 'outnumber', maxClients: 8 }),
   keep: defineRoom(KeepRoom, { gameId: 'keep', maxClients: 4 }),
   nap: defineRoom(NapRoom, { gameId: 'nap', maxClients: 8 }),
+  golf: defineRoom(GolfRoom, { gameId: 'golf', maxClients: 8 }),
 };
 
 export type RoomRegistry = typeof rooms;

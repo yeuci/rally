@@ -1,0 +1,83 @@
+{
+  "id": "golf",
+  "version": "0.1.0",
+  "title": "Everybody Tees Off",
+  "description": "Mini-golf with no turns. Everybody putts at once, the first ball in the cup gets the most points, and nobody says sorry for a knock. Six holes a match through a little village: past the windmill, over the duck pond, between the sheep. Pull back, let go, and do it again as soon as your ball slows down. 2–8 players.",
+  "genres": ["party", "sports"],
+  "icon": "art/icon.webp",
+  "cover": "art/cover.webp",
+  "feature": "art/feature.webp",
+  "screenshots": ["art/shot-1.webp", "art/shot-2.webp", "art/shot-3.webp"],
+  "engine": "playcanvas",
+  "entry": "index.html",
+  "orientation": "portrait",
+  "players": {
+    "min": 2,
+    "max": 8
+  },
+  "modes": ["quick", "browser", "private"],
+  "server": {
+    "room": "golf",
+    "minVersion": 10
+  },
+  "sdk": "^0.1",
+  "ageRating": "4+",
+  "leaderboards": [
+    {
+      "id": "wins",
+      "sort": "desc",
+      "mode": "total"
+    },
+    {
+      "id": "score",
+      "sort": "desc",
+      "maxScorePerMinute": 120
+    }
+  ],
+  "achievements": [
+    {
+      "key": "first_win",
+      "title": "Green Jacket",
+      "hidden": false,
+      "description": "Win a match.",
+      "icon": "🏆"
+    },
+    {
+      "key": "ace",
+      "title": "Hole in One",
+      "hidden": false,
+      "description": "Get in with a single putt.",
+      "icon": "⛳"
+    },
+    {
+      "key": "hat_trick",
+      "title": "Early Bird",
+      "hidden": false,
+      "description": "Be the first one in on three holes of a match.",
+      "icon": "🐦"
+    },
+    {
+      "key": "assist",
+      "title": "You're Welcome",
+      "hidden": false,
+      "description": "Knock somebody else's ball into the cup.",
+      "icon": "🤝"
+    },
+    {
+      "key": "water_hazard",
+      "title": "Water Hazard",
+      "hidden": false,
+      "description": "Knock somebody else's ball into the pond.",
+      "icon": "🦆"
+    },
+    {
+      "key": "last_second",
+      "title": "Beat the Clock",
+      "hidden": false,
+      "description": "Get in with less than a second left.",
+      "icon": "⏱️"
+    }
+  ],
+  "capabilities": [],
+  "minAppVersion": "0.0.0"
+}

@@ -1,6 +1,8 @@
-"""sheet.py <cast.py> <name> <out dir> [--size 2048] [--coarse 2]: turns every sculpture of a cast into a light model, all on one
-sheet of texture, for things that lie about in numbers: one material, however many of them are on screen. `--coarse 2`
-sculpts at twice the voxel size, for a quick look.
+"""sheet.py <cast.py> <name> <out dir> [--size 2048] [--coarse 2] [--reach 1]: turns every sculpture of a cast into a
+light model, all on one sheet of texture, for things that lie about in numbers: one material, however many of them are
+on screen. `--coarse 2` sculpts at twice the voxel size, for a quick look. `--reach 3` looks for the sculpture three
+times as far from the light model: for models with so few triangles that they lie well off it (grey spots in the colours
+are places it missed).
 
 Writes <name>.glb (one mesh per sculpture, its origin where it was sculpted) and the three textures of transfer.py.
 """
@@ -20,6 +22,7 @@ from transfer import bake, join, lay_out, light_copy, only, shade_creases, trian
 source, name, out = sys.argv[1:4]
 size = int(sys.argv[sys.argv.index("--size") + 1]) if "--size" in sys.argv else 2048
 coarse = float(sys.argv[sys.argv.index("--coarse") + 1]) if "--coarse" in sys.argv else 1.0
+reach = float(sys.argv[sys.argv.index("--reach") + 1]) if "--reach" in sys.argv else 1.0
 # Sculptures are baked side by side, this far apart.
 APART = 8.0
 
@@ -75,7 +78,7 @@ for list_ in pairs.values():
         low.hide_render = True
         # The mesh too, or it keeps its name from the model.
         bpy.data.meshes.remove(high.data)
-bake(clay, rounds, out, name, size=size, say=say)
+bake(clay, rounds, out, name, size=size, say=say, reach=reach)
 
 models = [join([low for _, low in list_], thing) for thing, list_ in pairs.items()]
 sheet = bpy.data.materials.new(name)
