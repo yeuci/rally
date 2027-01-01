@@ -77,6 +77,7 @@ test('there is one preset per game in games/*, matching its game.json, Vite port
     'nap',
     'golf',
     'stairs',
+    'ice',
   ]);
   assert.equal(DEV_GAME_PRESETS[0]!.id, 'spike');
 });
