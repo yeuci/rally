@@ -19,6 +19,7 @@ import { StairsRoom } from './rooms/StairsRoom.js';
 import { SumoRoom } from './rooms/SumoRoom.js';
 import { SurgeRoom } from './rooms/SurgeRoom.js';
 import { SushiRoom } from './rooms/SushiRoom.js';
+import { YardRoom } from './rooms/YardRoom.js';
 
 export const rooms = {
   hello: defineRoom(HelloRoom),
@@ -35,6 +36,7 @@ export const rooms = {
   stairs: defineRoom(StairsRoom, { gameId: 'stairs', maxClients: 6 }),
   ice: defineRoom(IceRoom, { gameId: 'ice', maxClients: 6 }),
   scarf: defineRoom(ScarfRoom, { gameId: 'scarf', maxClients: 6 }),
+  yard: defineRoom(YardRoom, { gameId: 'yard', maxClients: 6 }),
 };
 
 export type RoomRegistry = typeof rooms;
