@@ -28,6 +28,7 @@
     "@rally/game-outnumber-server": "workspace:*",
     "@rally/game-overrun-server": "workspace:*",
     "@rally/game-ice-server": "workspace:*",
+    "@rally/game-scarf-server": "workspace:*",
     "@rally/game-stairs-server": "workspace:*",
     "@rally/game-sumo-server": "workspace:*",
     "@rally/game-surge-server": "workspace:*",
