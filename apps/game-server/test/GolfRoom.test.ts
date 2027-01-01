@@ -162,7 +162,7 @@ describe('GolfRoom', () => {
         ),
       }) as unknown as RecordedMatch;
     colyseus.sdk.auth.token = await token(ANN);
-    const a = await join('Ann', { bots: 1, rules: { ...FAST, rounds: 1, hole: 0 } });
+    const a = await join('Ann', { bots: 1, rules: { ...FAST, minPlayers: 3, rounds: 1, hole: 0 } });
     colyseus.sdk.auth.token = '';
     const b = await join('Bob');
     send(a.room, 'dev', { cmd: 'freeze', on: true });
