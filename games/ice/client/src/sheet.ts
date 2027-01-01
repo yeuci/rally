@@ -31,6 +31,8 @@ export interface CutPoint {
   at: number;
   /** The first of a cut: nothing joins it to the one before. */
   start: boolean;
+  /** The frame the ice there came off in. */
+  gone?: number;
 }
 
 interface Adrift {

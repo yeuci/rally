@@ -145,6 +145,19 @@ test('a ring breaks off too, and a cut freezes over', () => {
   assert.deepEqual(run(other, 6), [], 'the first half has healed');
 });
 
+test('slivers between cuts stay where they are: nobody falls through a hole that does not show', () => {
+  const st = ice();
+  const { mass } = st.field;
+  // There and back again, a hand's breadth apart, and across that.
+  st.field.saw(-3, 2, 3, 2, 1, 'a');
+  st.field.saw(3, 2, 3, 2.55, 1, 'a');
+  st.field.saw(3, 2.55, -3, 2.55, 1, 'a');
+  st.field.saw(-3, 2.55, -3, 2, 1, 'a');
+  for (let x = -2.5; x < 3; x += 0.6) st.field.saw(x, 1.6, x, 3, 1, 'a');
+  assert.deepEqual(run(st, HEAL + 9), []);
+  assert.equal(st.field.mass, mass);
+});
+
 test('their own saw: walking across does it, and back on the ice in time they are safe', () => {
   const st = ice();
   const w = put(st, 'a', 0, 2, 32);

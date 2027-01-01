@@ -2,7 +2,7 @@
 
 Sculpts and lights the models of a Rally game with Python and Blender's `bpy`, without opening Blender. The results are
 small enough for a phone. `games/lift`,
-`games/declare`, `games/golf` and `games/stairs` are made with it.
+`games/declare`, `games/golf`, `games/stairs` and `games/ice` are made with it.
 
 This is not a pnpm package, and neither CI nor a game's build needs it: games commit the packed results. You only need
 it to change a model.

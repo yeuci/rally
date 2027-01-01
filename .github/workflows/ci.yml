@@ -46,7 +46,7 @@ jobs:
     # with the spike; solo games Stack, Topple, Lumber Camp, Sawline, Fold, Last King, Unlink, Room
     # for One More, Nothing to Declare through the fake host;
     # and Sumo, Overrun, Gun Run, Northdale, Sushi Shift, Crowd Surge, Outnumber, Hold the Keep, Do Not Disturb,
-    # Everybody Tees Off and Mind the Step with two players against a real game server. Each script starts the Vite dev server
+    # Everybody Tees Off, Mind the Step and Thin Ice with two players against a real game server. Each script starts the Vite dev server
     name: e2e (Playwright)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -134,6 +134,9 @@ jobs:
 
       - name: Mind the Step (two players, real game server with dev rules)
         run: pnpm --filter @rally/game-stairs test:e2e 2>&1 | tee -a "$RUNNER_TEMP/e2e.log"
+
+      - name: Thin Ice (two players, real game server with dev rules)
+        run: pnpm --filter @rally/game-ice test:e2e 2>&1 | tee -a "$RUNNER_TEMP/e2e.log"
 
       - name: Unlink
         run: pnpm --filter @rally/game-rings test:e2e 2>&1 | tee -a "$RUNNER_TEMP/e2e.log"

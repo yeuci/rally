@@ -73,6 +73,9 @@ export const BODY = 0.3;
 /** How fast a piece floats away, and the frames until it does. */
 export const DRIFT = 0.85;
 export const DRIFT_FRAMES = 30;
+/** The crack springs open by this much, in so many frames. */
+export const GAP = 0.2;
+export const GAP_FRAMES = 10;
 
 /** How far ahead of the server's clock an action may be dated, in frames: it then happens there exactly when it did on
  * the player's phone. */

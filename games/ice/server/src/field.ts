@@ -6,6 +6,8 @@ import {
   DRIFT,
   DRIFT_FRAMES,
   FRAME_HZ,
+  GAP,
+  GAP_FRAMES,
   GX,
   GZ,
   HEAL,
@@ -85,9 +87,10 @@ export interface Floe {
 /** How far a piece has floated `frames` after it came off. */
 export function drifted(frames: number): number {
   const t = Math.max(0, frames);
-  // It gathers way for a while.
+  // The crack opens with a jolt; then it gathers way for a while.
+  const jolt = (Math.min(t, GAP_FRAMES) / GAP_FRAMES) * GAP;
   const slow = Math.min(t, DRIFT_FRAMES);
-  return ((slow * slow) / (2 * DRIFT_FRAMES) + Math.max(0, t - DRIFT_FRAMES)) * (DRIFT / FRAME_HZ);
+  return jolt + ((slow * slow) / (2 * DRIFT_FRAMES) + Math.max(0, t - DRIFT_FRAMES)) * (DRIFT / FRAME_HZ);
 }
 
 /** Cells as text: runs of neighbours, `start.length`, in base 36. */
@@ -253,9 +256,13 @@ export class Field {
     const [main, ...rest] = this.pieces(frame);
     if (!main || !rest.length) return [];
     const out: Floe[] = [];
-    // Slush goes in one: nobody can stand on a cell or two.
-    const slush = rest.filter((cells) => cells.length < 6).flat();
-    const whole = rest.filter((cells) => cells.length >= 6);
+    // Slush: a few cells where cuts cross, or a sliver between two next to each other. Nobody would see such a hole,
+    // so they stay until the cuts have frozen over. Only what has water all round it goes.
+    const id = (cells: number[]) => this.mark[cells[0]!]!;
+    const body = (cells: number[]) => cells.some((n) => SIDES.every((_, k) => this.mark[next(n, k)] === id(cells)));
+    const whole = rest.filter(body);
+    const held = (n: number) => SIDES.some((_, k) => this.ice[next(n, k)] && this.open(next(n, k), frame));
+    const slush = rest.filter((cells) => !body(cells) && !cells.some(held)).flat();
     for (const cells of slush.length ? [...whole, slush] : whole) {
       // The cut goes with the piece, and whoever made the last of it gets the credit.
       const all = new Set(cells);

@@ -85,16 +85,13 @@ test('rivals we could not know of are caught up with smoothly, and the ice is th
   const line = new Line(80, 6);
   line.match.players.forEach((p) => (p.bot = p.id !== 'p0'));
   line.bots = new BotDriver(line.match, 3);
-  let breaks = 0;
   const seen = new Set<string>();
-  line.run(13_000, () => {
-    for (const f of line.match.ice?.field.floes ?? []) seen.add(`${line.match.round}:${f.id}`);
-  });
-  breaks = seen.size;
-  assert.ok(breaks > 3 && line.jump < 0.3, `${breaks} breaks, a jump of ${line.jump.toFixed(2)}`);
+  const count = () => line.match.ice?.field.floes.forEach((f) => seen.add(`${line.match.round}:${f.id}`));
+  line.run(13_000, count);
+  assert.ok(seen.size > 3 && line.jump < 0.3, `${seen.size} breaks, a jump of ${line.jump.toFixed(2)}`);
   line.bots.frozen = true;
   for (const w of line.match.ice!.walkers) w.go = false;
-  line.run(1500);
+  line.run(1500, count);
   const { ice } = line.match;
   assert.deepEqual(line.page.field!.ice, ice!.field.ice);
   for (const w of ice!.walkers) {
@@ -102,7 +99,7 @@ test('rivals we could not know of are caught up with smoothly, and the ice is th
     line.page.show(w.id, at);
     if (w.mode !== Mode.out) assert.ok(Math.hypot(at.x - w.x, at.z - w.z) < 0.02);
   }
-  assert.equal(told(line, 'break'), breaks, 'every piece told once');
+  assert.equal(told(line, 'break'), seen.size, 'every piece told once');
   assert.ok(line.news.some((n) => n.startsWith('ride')) && line.news.some((n) => n.startsWith('saved')));
 });
 

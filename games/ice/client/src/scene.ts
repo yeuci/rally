@@ -400,7 +400,8 @@ export function createIceScene(
       return;
     }
     const safe = field.on(k.x, k.z);
-    entity.enabled = safe;
+    // Nobody in front of a picture.
+    entity.enabled = safe && (!art || Math.hypot(k.x - art.from[0], k.z - art.from[2]) > 4.5);
     if (!safe) return;
     k.wait -= dt;
     // Out of the way of anybody with a chainsaw.
@@ -505,7 +506,17 @@ export function createIceScene(
       if (field) {
         const ice = field;
         for (const b of bodies.values()) {
-          const kept = b.cuts.filter((p) => ice.on(p.x, p.z));
+          // As the ice is drawn, that is: a cell on its own more or less does not show.
+          const shows = (x: number, z: number) =>
+            ice.on(x, z) ||
+            Number(ice.on(x - 0.25, z)) +
+              Number(ice.on(x + 0.25, z)) +
+              Number(ice.on(x, z - 0.25)) +
+              Number(ice.on(x, z + 0.25)) >
+              2;
+          // The line stays until the gap it has become is there to see.
+          for (const p of b.cuts) if (!p.gone && !shows(p.x, p.z)) p.gone = frameNo;
+          const kept = b.cuts.filter((p) => !p.gone || frameNo - p.gone < 14);
           if (kept.length === b.cuts.length) continue;
           kept.forEach((p) => (p.start ||= !kept.includes(b.cuts[b.cuts.indexOf(p) - 1]!)));
           // The blade may be over the water: it is the next point that is on the ice.
@@ -519,7 +530,7 @@ export function createIceScene(
       } else sheet.draw([], 0);
 
       const mine = show ? bodies.get(show.me) : undefined;
-      marker.enabled = !!mine && mine.mode !== Mode.out && mine.hop < 0.5 && show!.phase !== 'over';
+      marker.enabled = !!mine && mine.mode !== Mode.out && mine.hop < 0.5 && show!.phase !== 'over' && !art;
       if (marker.enabled) {
         const alarm = mine!.mode === Mode.ride;
         const size = 1.15 + Math.sin(time * (alarm ? 18 : 4)) * (alarm ? 0.16 : 0.04);
