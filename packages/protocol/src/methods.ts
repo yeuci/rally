@@ -104,6 +104,25 @@ export const RequestSchemas = {
     }),
     result: z.object({ version: z.number().int().nonnegative() }),
   },
+  /**
+   * What the player's friends last saved in this slot of this game, newest first. Only slots whose name starts with
+   * `friends-` are shared; write your own with `save.put` (under 8 KB). `data` comes from another player's device:
+   * check it like any input, and never show free text from it.
+   */
+  'save.friends': {
+    params: z.object({
+      slot: z
+        .string()
+        .max(32)
+        .regex(/^friends-[A-Za-z0-9_-]+$/, 'a shared slot starts with "friends-"'),
+      limit: z.number().int().min(1).max(100).default(50),
+    }),
+    result: z.object({
+      entries: z.array(
+        z.object({ userId: z.string(), username: z.string(), data: z.unknown(), updatedAt: z.string() }),
+      ),
+    }),
+  },
   'leaderboard.top': {
     params: z.object({
       boardId: z.string(),

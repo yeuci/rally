@@ -4,6 +4,7 @@ import type { LaunchContext } from '@rally/protocol';
 import {
   createHarnessHandlers,
   localRejoinJournal,
+  localSaveStore,
   type HarnessHandlerDeps,
   type JoinTarget,
   type RejoinJournal,
@@ -60,7 +61,10 @@ function memoryStorage() {
   };
 }
 
-function setup(join: JoinTarget, opts: { rejoin?: RejoinJournal; now?: () => number } = {}) {
+function setup(
+  join: JoinTarget,
+  opts: { rejoin?: RejoinJournal; now?: () => number; user?: string; saves?: HarnessHandlerDeps['saves'] } = {},
+) {
   const joined: { roomId: unknown; kind: string }[] = [];
   const reconnections: { roomId: string; ttlSec: number; stored: boolean; note?: string }[] = [];
   const exits: string[] = [];
@@ -80,11 +84,11 @@ function setup(join: JoinTarget, opts: { rejoin?: RejoinJournal; now?: () => num
     room: 'sumo',
     join,
     rejoin: opts.rejoin,
-    saves: { get: () => undefined, set: () => {}, clear: () => {} },
+    saves: opts.saves ?? { get: () => undefined, set: () => {}, clear: () => {} },
     leaderboards: [],
     achievements: [],
     progress: {} as ProgressStore,
-    user: { id: 'dev-alice', username: 'alice' },
+    user: { id: `dev-${opts.user ?? 'alice'}`, username: opts.user ?? 'alice' },
     onReady: () => {},
     onLoading: () => {},
     onExit: (r) => exits.push(r),
@@ -348,4 +352,43 @@ test('listRooms: GET /rooms/<name>, malformed rows dropped, 404 explained', asyn
   );
   route = () => ({ status: 404, body: { error: 'no room type' } });
   await assert.rejects(listRooms(SERVER, 'nope'), /no room type "nope"/);
+});
+
+test('save.friends: every other name of this browser is a friend, newest first; private slots stay private', async () => {
+  const storage = memoryStorage();
+  const realWindow = globalThis.window;
+  Object.assign(globalThis, { window: { localStorage: { ...storage, length: 0, key: () => null } } });
+  try {
+    const as = (name: string) => {
+      const { h } = setup({ kind: 'quick' }, { user: name, saves: localSaveStore('stitch') });
+      return {
+        put: (data: unknown, slot = 'friends-monster') => h['save.put']!({ slot, data }),
+        friends: async () =>
+          (
+            (await h['save.friends']!({ slot: 'friends-monster', limit: 50 })) as {
+              entries: { username: string; data: unknown }[];
+            }
+          ).entries.map((e) => [e.username, e.data]),
+      };
+    };
+    const ann = as('ann');
+    const ben = as('ben');
+    const cat = as('cat');
+    await ann.put(1);
+    await ann.put('private', 'main');
+    await ben.put(2);
+    await cat.put(3);
+    await ben.put(4);
+    assert.deepEqual(await ann.friends(), [
+      ['ben', 4],
+      ['cat', 3],
+    ]);
+    assert.deepEqual(await ben.friends(), [
+      ['cat', 3],
+      ['ann', 1],
+    ]);
+    assert.throws(() => ann.put('x'.repeat(8200)), /exceeds 8 KB/);
+  } finally {
+    Object.assign(globalThis, { window: realWindow });
+  }
 });

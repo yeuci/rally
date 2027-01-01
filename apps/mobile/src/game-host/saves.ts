@@ -5,6 +5,16 @@ export interface SaveStore {
   get(slot: string): Promise<{ data: unknown; version: number }>;
   /** Throws HostError('CONFLICT') when `ifVersion` does not match the stored version. */
   put(slot: string, data: unknown, ifVersion: number | undefined): Promise<{ version: number }>;
+  /** What friends last saved in a `friends-…` slot, newest first. */
+  friends(slot: string, limit: number): Promise<FriendSave[]>;
+}
+
+export interface FriendSave {
+  userId: string;
+  username: string;
+  data: unknown;
+  /** ISO 8601. */
+  updatedAt: string;
 }
 
 /** In-memory saves for the Developer launcher (no account, no catalog row). Same semantics as `save_put`. */
@@ -23,6 +33,10 @@ export function createMemorySaveStore(): SaveStore {
       const version = current + 1;
       saves.set(slot, { data, version });
       return { version };
+    },
+    // No account, no friends.
+    async friends() {
+      return [];
     },
   };
 }

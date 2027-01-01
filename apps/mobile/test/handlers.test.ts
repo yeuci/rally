@@ -217,6 +217,29 @@ test('save.put validates slot, presence and size', async () => {
   assert.equal((await call('save.put', { slot: 'a', data: 'x'.repeat(70_000) })).error?.code, 'INVALID_PARAMS');
 });
 
+test('save.friends: shared slots only, the store answers, 8 KB when writing one, rate limited', async () => {
+  const asked: unknown[] = [];
+  const row = { userId: 'u2', username: 'ben', data: { body: 'tub' }, updatedAt: '2027-01-01T00:00:00+00:00' };
+  const saves = {
+    ...createMemorySaveStore(),
+    friends: async (slot: string, limit: number) => {
+      asked.push([slot, limit]);
+      return [row];
+    },
+  };
+  const { call } = setup({ saves });
+  assert.deepEqual((await call('save.friends', { slot: 'friends-monster' })).params, { entries: [row] });
+  assert.deepEqual(asked, [['friends-monster', 50]]);
+  for (const slot of ['main', 'friends-', 'friends-a b', `friends-${'x'.repeat(30)}`])
+    assert.equal((await call('save.friends', { slot })).error?.code, 'INVALID_PARAMS', slot);
+  const big = 'x'.repeat(8200);
+  assert.equal((await call('save.put', { slot: 'friends-monster', data: big })).error?.code, 'INVALID_PARAMS');
+  assert.equal((await call('save.put', { slot: 'main', data: big })).error, undefined);
+  for (let i = 1; i < SESSION_LIMITS_PER_MINUTE.saveFriends; i++)
+    assert.equal((await call('save.friends', { slot: 'friends-monster' })).error, undefined);
+  assert.equal((await call('save.friends', { slot: 'friends-monster' })).error?.code, 'RATE_LIMITED');
+});
+
 test('save.put is rate limited to 10 per minute', async () => {
   const c = clock();
   const { call } = setup({ now: c.now });

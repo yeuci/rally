@@ -128,14 +128,17 @@ type RequestOutput<M extends keyof typeof RequestSchemas> = z.output<(typeof Req
 
 const SLOT_RE = /^[A-Za-z0-9_-]{1,32}$/; // game_saves_slot check constraint
 const MAX_SAVE_BYTES = 65536; // game_saves_size check constraint (pg_column_size < 64 KB)
+/** game_saves_friends_size: a slot that friends may read is handed out many at a time. */
+const FRIENDS_SLOT = 'friends-';
+const MAX_FRIENDS_SAVE_BYTES = 8192;
 const SAVE_PUTS_PER_MINUTE = 10;
 /** Per-method limits for the progress methods (per game session, on top of the server's own limits). */
 export const PROGRESS_LIMITS_PER_MINUTE = { submit: 30, top: 60, unlock: 60 } as const;
 /**
  * `session.join` matchmakes with the user's JWT and every call reserves a seat, so a game cannot loop it: one call
- * in flight at a time and at most this many per minute. `save.get` is a Supabase read per call.
+ * in flight at a time and at most this many per minute. `save.get` and `save.friends` are a Supabase read per call.
  */
-export const SESSION_LIMITS_PER_MINUTE = { join: 6, saveGet: 60, reportReconnection: 12 } as const;
+export const SESSION_LIMITS_PER_MINUTE = { join: 6, saveGet: 60, saveFriends: 20, reportReconnection: 12 } as const;
 /** `menu.define` replaces the definition and re-reads saved values: a few per page load is plenty. */
 export const MENU_DEFINES_PER_MINUTE = 20;
 /** Board ids and achievement keys come from the manifest; the server resolves them, the host only bounds them. */
@@ -165,6 +168,7 @@ export function createHostHandlers(deps: HostHandlerDeps): HostHandlers {
   const unlockBucket = new TokenBucket(PROGRESS_LIMITS_PER_MINUTE.unlock, 60_000, deps.now);
   const joinBucket = new TokenBucket(SESSION_LIMITS_PER_MINUTE.join, 60_000, deps.now);
   const saveGetBucket = new TokenBucket(SESSION_LIMITS_PER_MINUTE.saveGet, 60_000, deps.now);
+  const saveFriendsBucket = new TokenBucket(SESSION_LIMITS_PER_MINUTE.saveFriends, 60_000, deps.now);
   const reportBucket = new TokenBucket(SESSION_LIMITS_PER_MINUTE.reportReconnection, 60_000, deps.now);
   const menuBucket = new TokenBucket(MENU_DEFINES_PER_MINUTE, 60_000, deps.now);
   const now = deps.now ?? Date.now;
@@ -266,11 +270,18 @@ export function createHostHandlers(deps: HostHandlerDeps): HostHandlers {
     'save.put': async ({ slot, data, ifVersion }) => {
       checkSlot(slot);
       if (data === undefined) throw new HostError('INVALID_PARAMS', 'save data must be JSON');
-      if (utf8Length(JSON.stringify(data)) >= MAX_SAVE_BYTES)
-        throw new HostError('INVALID_PARAMS', 'save data exceeds 64 KB');
+      const bytes = utf8Length(JSON.stringify(data));
+      if (bytes >= MAX_SAVE_BYTES) throw new HostError('INVALID_PARAMS', 'save data exceeds 64 KB');
+      if (slot.startsWith(FRIENDS_SLOT) && bytes >= MAX_FRIENDS_SAVE_BYTES)
+        throw new HostError('INVALID_PARAMS', 'save data that friends can read exceeds 8 KB');
       if (!putBucket.tryTake())
         throw new HostError('RATE_LIMITED', `save.put is limited to ${SAVE_PUTS_PER_MINUTE} per minute`);
       return deps.saves.put(slot, data, ifVersion);
+    },
+
+    'save.friends': async ({ slot, limit: count }) => {
+      limit(saveFriendsBucket, 'save.friends', SESSION_LIMITS_PER_MINUTE.saveFriends);
+      return { entries: await deps.saves.friends(slot, count) };
     },
 
     'leaderboard.submit': async ({ boardId, score }) => {
