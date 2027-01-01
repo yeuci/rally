@@ -130,8 +130,9 @@ export function createHud(on: { start(): void }): Hud {
         // Whoever came for the next match has no place in this one.
         const players = list(state).filter(([, p]) => p.place > 0);
         players.sort((a, b) => a[1].place - b[1].place || a[1].slot - b[1].slot);
-        // A guest's line is there from the start; a signed-in player's waits for the write.
-        const told = result && (result !== 'pending' || mine?.guest === false) ? resultLine(result) : null;
+        // A guest's line is there from the start; a signed-in player's waits for the write, if they were in this match.
+        const waits = mine?.guest === false && mine.place > 0;
+        const told = result && (result !== 'pending' || waits) ? resultLine(result) : null;
         const rows = players
           .map(
             ([id, p]) =>

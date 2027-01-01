@@ -167,7 +167,7 @@ describe('StairsRoom', () => {
         ),
       }) as unknown as RecordedMatch;
     colyseus.sdk.auth.token = await token(ANN);
-    const a = await join('Ann', { bots: 1, rules: { ...FAST, bells: 1, seed: 5 } });
+    const a = await join('Ann', { bots: 1, rules: { ...FAST, minPlayers: 3, bells: 1, seed: 5 } });
     colyseus.sdk.auth.token = '';
     const b = await join('Bob');
     send(a.room, 'dev', { cmd: 'freeze', on: true });
