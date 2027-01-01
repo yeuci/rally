@@ -168,6 +168,10 @@ jobs:
         if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
         run: pnpm --filter @rally/game-scarf test:e2e 2>&1 | tee -a "$RUNNER_TEMP/e2e.log"
 
+      - name: Not in My Yard (two players, real game server with dev rules)
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
+        run: pnpm --filter @rally/game-yard test:e2e 2>&1 | tee -a "$RUNNER_TEMP/e2e.log"
+
       - name: Unlink
         if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
         run: pnpm --filter @rally/game-rings test:e2e 2>&1 | tee -a "$RUNNER_TEMP/e2e.log"

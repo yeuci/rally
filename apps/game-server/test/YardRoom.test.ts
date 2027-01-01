@@ -112,8 +112,7 @@ describe('YardRoom', () => {
 
     const at = v.frame + 14;
     send(a.room, 'act', { match: 1, seq: 1, at, kind: 'steer', dir: (me(a.room).head + 90) & 1023, go: true });
-    const mine = new Street(v.seed, v.gardens, v.goAt, { page: true });
-    (mine as { stormAt: number }).stormAt = v.stormAt;
+    const mine = new Street(v.seed, v.gardens, v.goAt, { page: true, stormAt: v.stormAt });
     mine.snow.copyFrom(reader.snow);
     mine.frame = reader.frame;
     v.players.forEach((p, id) => {
@@ -129,7 +128,6 @@ describe('YardRoom', () => {
     assert.deepEqual([p.x, p.z, p.v, p.head], [there.x, there.z, there.v, there.head]);
     assert.ok(p.v > 1);
     assert.deepEqual(mine.snow.h, reader.snow.h);
-    assert.ok(Math.hypot(p.x - p.hx, 0) >= 0);
 
     // And over the fence with it.
     await waitFor(() => view(a.room).players.get(a.room.sessionId)!.seq === 1, 'dealt with');

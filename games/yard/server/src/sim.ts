@@ -122,12 +122,17 @@ export class Street {
   readonly moved: Int32Array;
   private sacks = 0;
 
-  constructor(seed: number, gardens: number, goAt: number, options: { page?: boolean; playTime?: number } = {}) {
+  constructor(
+    seed: number,
+    gardens: number,
+    goAt: number,
+    options: { page?: boolean; playTime?: number; stormAt?: number } = {},
+  ) {
     this.seed = seed >>> 0;
     this.ground = groundFor(gardens);
     this.snow = new Snow(this.ground);
     this.goAt = goAt;
-    this.stormAt = stormFrom(goAt, options.playTime ?? PLAY_TIME);
+    this.stormAt = options.stormAt ?? stormFrom(goAt, options.playTime ?? PLAY_TIME);
     this.page = options.page ?? false;
     this.moved = new Int32Array(gardens * gardens);
   }
