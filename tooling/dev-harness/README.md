@@ -141,3 +141,13 @@ SDK client drops without consent and a fresh page (`?hold&resume=…`) reconnect
 stored for the joined room only, and a bare `?resume` with a dead token fails ("that match has ended") and clears the
 record. It stops the servers it started. It is not part of
 `pnpm test` because it needs those servers and a browser. Env: `SPIKE_URL`, `COLYSEUS_URL`, `E2E_SCREENSHOT`.
+
+## Browser tests on a slow machine
+
+CI renders in software on a small, busy runner. A test that waits for a second to pass, rather than for what it wants to
+see, passes on a fast PC and fails there now and then. Before pushing a new one, run it on a browser that is eight times
+slower:
+
+```bash
+E2E_SLOW=8 NODE_OPTIONS="--require $PWD/tooling/dev-harness/test/slow.cjs" pnpm --filter @rally/game-golf test:e2e
+```

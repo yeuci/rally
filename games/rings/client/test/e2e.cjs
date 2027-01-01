@@ -238,9 +238,11 @@ async function main() {
     await page.waitForFunction(() => window.__rings.save.unsent === false);
     const best = Number(await text(page, '#done-points'));
     assert.equal((await mine()).score, best);
-    await page.waitForFunction(
-      () => JSON.parse(localStorage.getItem('rally-harness:save:rings:progress')).data.unsent === false,
-    );
+    // Yesterday's save had nothing left to send either, nor has today's before it is solved.
+    await page.waitForFunction((day) => {
+      const { data } = JSON.parse(localStorage.getItem('rally-harness:save:rings:progress'));
+      return data.day === day && data.points !== null && data.unsent === false;
+    }, no + 1);
     const saved = (await local(page, 'rally-harness:save:rings:progress')).data;
     assert.deepEqual([saved.day, saved.points, saved.solved, saved.streak], [no + 1, best, 2, 2]);
     assert.deepEqual(saved.practice, [2]);

@@ -10,7 +10,7 @@
 // friends read reached the harness); a second player (?name=ben) who meets the first one's monster, who then reads of it;
 // exitRequested → save → exit("host"); and ?nohost plays standalone.
 // Every page runs the dev-only ?lowfx=1 mode (≤ 15 fps, DPR 1, no MSAA or shadows): CI renders WebGL in software.
-// Env: STITCH_URL, E2E_SCREENSHOT=<png path> (default <tmp>/stitch.png), E2E_SLOW=<times slower>.
+// Env: STITCH_URL, E2E_SCREENSHOT=<png path> (default <tmp>/stitch.png).
 'use strict';
 
 const { spawn } = require('node:child_process');
@@ -22,9 +22,6 @@ const { chromium } = require('playwright');
 const ROOT = path.resolve(__dirname, '../../../..');
 const STITCH_URL = process.env.STITCH_URL || 'http://localhost:5211/';
 const SCREENSHOT = process.env.E2E_SCREENSHOT || path.join(os.tmpdir(), 'stitch.png');
-
-/** E2E_SLOW=12 makes the page so many times slower, like a busy CI runner. */
-const SLOW = Number(process.env.E2E_SLOW || 1);
 
 const started = [];
 
@@ -112,13 +109,13 @@ async function drag(page, from, to) {
   await page.mouse.up();
 }
 /** One swipe of the needle across the seam. */
-async function swipe(page, back) {
+async function swipe(page, back, steps = 8) {
   await steady(page, 'seam');
   const s = await page.evaluate(() => window.__stitch.seam());
   const k = back ? -1 : 1;
   await page.mouse.move(s.x - s.nx * 45 * k, s.y - s.ny * 45 * k);
   await page.mouse.down();
-  for (let i = -4; i <= 4; i++) await page.mouse.move(s.x + s.nx * 11 * i * k, s.y + s.ny * 11 * i * k);
+  await page.mouse.move(s.x + s.nx * 45 * k, s.y + s.ny * 45 * k, { steps });
   await page.mouse.up();
 }
 const run = (page) => page.evaluate(() => window.__stitch.run);
@@ -149,10 +146,6 @@ async function main() {
       page.on('console', (m) => {
         if (m.type() === 'error') errors.push(m.text());
       });
-      if (SLOW > 1) {
-        const session = await context.newCDPSession(page);
-        await session.send('Emulation.setCPUThrottlingRate', { rate: SLOW });
-      }
       await page.goto(`${STITCH_URL}?lowfx=1${query}`);
       await page.waitForSelector('#loading', { state: 'hidden', timeout: 90_000 });
       // The panel lies over the buttons.
@@ -183,7 +176,7 @@ async function main() {
     await drag(page, { spare: 0 }, { slot: 'legs' });
     await page.waitForFunction(() => window.__stitch.sewing?.slot === 'legs');
     await swipe(page, false);
-    await swipe(page, true);
+    await swipe(page, true, 1); // so quick that the page hears of it only once
     await page.waitForFunction(() => window.__stitch.sewing?.made === 2, null, { timeout: 20_000 });
     await page.click('[data-act="done"]');
     await page.waitForFunction(() => !window.__stitch.sewing);
