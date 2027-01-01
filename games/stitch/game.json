@@ -1,0 +1,86 @@
+{
+  "id": "stitch",
+  "version": "0.1.0",
+  "title": "Stitched Up",
+  "description": "Sew a monster out of junk and farm animals: a bathtub on chicken legs, with a goose for a head and a church bell to swing. Then watch it fight the monsters your friends sewed, while they are away. Strike where the other one is open, guard where it hits, and keep a copy of the limbs you tear off, with their owners’ names on. Seven fights a run, three fairs, and a wall that fills up with other people’s geese.",
+  "genres": ["strategy", "party"],
+  "icon": "art/icon.webp",
+  "cover": "art/cover.webp",
+  "feature": "art/feature.webp",
+  "screenshots": ["art/shot-1.webp", "art/shot-2.webp", "art/shot-3.webp"],
+  "engine": "playcanvas",
+  "entry": "index.html",
+  "orientation": "portrait",
+  "players": {
+    "min": 1,
+    "max": 1
+  },
+  "modes": ["solo"],
+  "sdk": "^0.1",
+  "ageRating": "4+",
+  "leaderboards": [
+    {
+      "id": "points",
+      "sort": "desc",
+      "maxScorePerMinute": 1020
+    }
+  ],
+  "achievements": [
+    {
+      "key": "first_win",
+      "title": "The Fluff Flies",
+      "hidden": false,
+      "description": "Win a fight."
+    },
+    {
+      "key": "all_seven",
+      "title": "Best in Show",
+      "hidden": false,
+      "description": "Win all seven fights of a run."
+    },
+    {
+      "key": "borrowed",
+      "title": "Borrowed Limb",
+      "hidden": false,
+      "description": "Copy a limb from a friend’s monster."
+    },
+    {
+      "key": "giant",
+      "title": "Three of a Kind",
+      "hidden": false,
+      "description": "Sew a part of size 3."
+    },
+    {
+      "key": "old_self",
+      "title": "Over Yourself",
+      "hidden": false,
+      "description": "Beat your own monster of last time."
+    },
+    {
+      "key": "untouched",
+      "title": "Not a Scratch",
+      "hidden": false,
+      "description": "Win a fight without losing a single part."
+    },
+    {
+      "key": "hopper",
+      "title": "Who Needs Legs?",
+      "hidden": false,
+      "description": "Win a fight with a monster that has no legs to stand on."
+    },
+    {
+      "key": "every_kind",
+      "title": "Cabinet of Curiosities",
+      "hidden": false,
+      "description": "Hang one of each of the 19 kinds of limb on your wall."
+    },
+    {
+      "key": "blue_ribbon",
+      "title": "Blue Ribbon",
+      "hidden": false,
+      "description": "Win five fights in a run at the Grand Final."
+    }
+  ],
+  "capabilities": [],
+  "minAppVersion": "0.0.0"
+}

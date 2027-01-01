@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#2a1a14" />
+    <title>Stitched Up</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <canvas id="stage" aria-label="Stitched Up game"></canvas>
+    <div id="hud">
+      <div id="labels" class="labels"></div>
+      <div id="column" class="column">
+        <div id="top" class="top" hidden></div>
+        <button id="foe" class="foe" type="button" hidden></button>
+        <div id="plates" class="plates" hidden></div>
+        <div id="strip" class="strip" aria-live="polite" hidden></div>
+        <div id="seams" class="seams" hidden></div>
+        <div id="row" class="row" hidden></div>
+        <section id="sheet" class="sheet" hidden></section>
+      </div>
+      <svg id="thread" class="thread" hidden>
+        <path fill="none" />
+        <g><path d="M0 0 L-34 -3 Q-40 0 -34 3 Z" /></g>
+      </svg>
+      <div id="finger" class="finger" hidden></div>
+      <div id="fade" class="fade"></div>
+      <div id="big" class="big-text" aria-live="polite"></div>
+      <div id="paused" class="veil" hidden><div class="veil-title">Paused</div></div>
+      <div id="loading" class="veil solid">
+        <div class="veil-title">Stitched Up</div>
+        <div class="loadbar"><i id="loading-bar"></i></div>
+        <div id="loading-label" class="veil-label"></div>
+        <div id="loading-detail" class="veil-label"></div>
+      </div>
+    </div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
