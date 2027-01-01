@@ -70,88 +70,114 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Install Playwright + Chromium
+        id: chromium
         run: |
           npm install -g "playwright@$PLAYWRIGHT_VERSION"
           echo "NODE_PATH=$(npm root -g)" >> "$GITHUB_ENV"
           npx -y "playwright@$PLAYWRIGHT_VERSION" install --with-deps chromium
 
+      # Every game is checked even when one before it failed: a run then shows all that is wrong, not only the first.
       - name: dev-harness (spike through the fake host)
         run: pnpm --filter @rally/dev-harness test:e2e 2>&1 | tee -a "$RUNNER_TEMP/e2e.log"
 
       - name: Stack
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
         run: pnpm --filter @rally/game-stack test:e2e 2>&1 | tee -a "$RUNNER_TEMP/e2e.log"
 
       - name: Topple
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
         run: pnpm --filter @rally/game-topple test:e2e 2>&1 | tee -a "$RUNNER_TEMP/e2e.log"
 
       - name: Sumo (two players, real game server)
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
         run: pnpm --filter @rally/game-sumo test:e2e 2>&1 | tee -a "$RUNNER_TEMP/e2e.log"
 
       - name: Overrun (two players, real game server with dev rules)
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
         run: pnpm --filter @rally/game-overrun test:e2e 2>&1 | tee -a "$RUNNER_TEMP/e2e.log"
 
       - name: Gun Run (two players, real game server with dev rules)
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
         run: pnpm --filter @rally/game-gunrun test:e2e 2>&1 | tee -a "$RUNNER_TEMP/e2e.log"
 
       - name: Lumber Camp
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
         run: pnpm --filter @rally/game-lumber test:e2e 2>&1 | tee -a "$RUNNER_TEMP/e2e.log"
 
       - name: Fold
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
         run: pnpm --filter @rally/game-fold test:e2e 2>&1 | tee -a "$RUNNER_TEMP/e2e.log"
 
       - name: Last King
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
         run: pnpm --filter @rally/game-lastking test:e2e 2>&1 | tee -a "$RUNNER_TEMP/e2e.log"
 
       - name: Room for One More
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
         run: pnpm --filter @rally/game-lift test:e2e 2>&1 | tee -a "$RUNNER_TEMP/e2e.log"
 
       - name: Nothing to Declare
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
         run: pnpm --filter @rally/game-declare test:e2e 2>&1 | tee -a "$RUNNER_TEMP/e2e.log"
 
       - name: Stitched Up
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
         run: pnpm --filter @rally/game-stitch test:e2e 2>&1 | tee -a "$RUNNER_TEMP/e2e.log"
 
       - name: Northdale (two players, real game server with dev rules)
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
         run: pnpm --filter @rally/game-northdale test:e2e 2>&1 | tee -a "$RUNNER_TEMP/e2e.log"
 
       - name: Sushi Shift (two chefs, real game server with dev rules)
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
         run: pnpm --filter @rally/game-sushi test:e2e 2>&1 | tee -a "$RUNNER_TEMP/e2e.log"
 
       - name: Sawline
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
         run: pnpm --filter @rally/game-sawline test:e2e 2>&1 | tee -a "$RUNNER_TEMP/e2e.log"
 
       - name: Crowd Surge (two players, real game server with dev rules)
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
         run: pnpm --filter @rally/game-surge test:e2e 2>&1 | tee -a "$RUNNER_TEMP/e2e.log"
 
       - name: Outnumber (two players, real game server with dev rules)
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
         run: pnpm --filter @rally/game-outnumber test:e2e 2>&1 | tee -a "$RUNNER_TEMP/e2e.log"
 
       - name: Hold the Keep (two players, real game server with dev rules)
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
         run: pnpm --filter @rally/game-keep test:e2e 2>&1 | tee -a "$RUNNER_TEMP/e2e.log"
 
       - name: Do Not Disturb (two players, real game server with dev rules)
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
         run: pnpm --filter @rally/game-nap test:e2e 2>&1 | tee -a "$RUNNER_TEMP/e2e.log"
 
       - name: Everybody Tees Off (two players, real game server with dev rules)
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
         run: pnpm --filter @rally/game-golf test:e2e 2>&1 | tee -a "$RUNNER_TEMP/e2e.log"
 
       - name: Mind the Step (two players, real game server with dev rules)
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
         run: pnpm --filter @rally/game-stairs test:e2e 2>&1 | tee -a "$RUNNER_TEMP/e2e.log"
 
       - name: Thin Ice (two players, real game server with dev rules)
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
         run: pnpm --filter @rally/game-ice test:e2e 2>&1 | tee -a "$RUNNER_TEMP/e2e.log"
 
       - name: Loose Thread (two players, real game server with dev rules)
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
         run: pnpm --filter @rally/game-scarf test:e2e 2>&1 | tee -a "$RUNNER_TEMP/e2e.log"
 
       - name: Unlink
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
         run: pnpm --filter @rally/game-rings test:e2e 2>&1 | tee -a "$RUNNER_TEMP/e2e.log"
 
-      # A failing check's own error is otherwise only in the raw job log. Put the end of the output in an annotation
+      # A failing check's own error is otherwise only in the raw job log. Put what each one said in an annotation
       # too: it shows on the PR's Checks tab and comes back from the API (check-runs/<id>/annotations).
-      - name: Show the end of the e2e output
+      - name: Show what failed
         if: failure()
         run: |
-          tail -n 60 "$RUNNER_TEMP/e2e.log" > "$RUNNER_TEMP/e2e-tail.log" || true
+          grep -E -A 14 '^FAIL' "$RUNNER_TEMP/e2e.log" | tail -n 60 > "$RUNNER_TEMP/e2e-tail.log" || true
+          [ -s "$RUNNER_TEMP/e2e-tail.log" ] || tail -n 60 "$RUNNER_TEMP/e2e.log" > "$RUNNER_TEMP/e2e-tail.log" || true
           msg=$(sed -e 's/%/%25/g' -e 's/\r/%0D/g' "$RUNNER_TEMP/e2e-tail.log" | awk 'BEGIN { ORS = "%0A" } { print }')
-          echo "::error title=e2e output (last 60 lines)::$msg"
+          echo "::error title=What failed in the browser tests::$msg"

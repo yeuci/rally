@@ -84,6 +84,12 @@ export interface SeamLine {
   nx: number;
   ny: number;
 }
+/** Which side of the seam a finger is on (0: on it), and how far along. */
+export function across(x: number, y: number, line: SeamLine): { side: -1 | 0 | 1; along: number } {
+  const [dx, dy] = [x - line.x, y - line.y];
+  const off = dx * line.nx + dy * line.ny;
+  return { side: off > 9 ? 1 : off < -9 ? -1 : 0, along: Math.abs(dx * -line.ny + dy * line.nx) };
+}
 export interface BenchHooks {
   /** Something changed that the HUD shows, or that is worth saving. */
   changed(): void;
@@ -614,7 +620,8 @@ export class Bench {
     if (s) {
       const line = this.seamLine(s.part);
       if (Math.hypot(x - line.x, y - line.y) <= 170 || s.made < 2) {
-        s.side = 0;
+        // From where the finger lands: a quick one may be across before it is heard of again.
+        s.side = across(x, y, line).side;
         this.press = { x, y, what: null, needle: true };
         this.hooks.needle({ x, y, angle: 0 }, line);
         return;
@@ -642,13 +649,10 @@ export class Bench {
     const s = this.sewing;
     if (p.needle && s) {
       const line = this.seamLine(s.part);
-      const [dx, dy] = [x - line.x, y - line.y];
-      const off = dx * line.nx + dy * line.ny;
-      const along = Math.abs(dx * -line.ny + dy * line.nx);
+      const { side, along } = across(x, y, line);
       if (Math.hypot(x - p.x, y - p.y) > 1.5) this.angle = Math.atan2(y - p.y, x - p.x);
       this.hooks.needle({ x, y, angle: this.angle }, line);
       [p.x, p.y] = [x, y];
-      const side = off > 9 ? 1 : off < -9 ? -1 : 0;
       if (side && along < 95) {
         // Through the cloth, from one side to the other.
         if (s.side && side !== s.side) this.stitch();
