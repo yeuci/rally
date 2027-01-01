@@ -128,7 +128,9 @@ export class BotDriver {
       for (const s of SOLIDS) {
         if (!s.r) continue;
         const a = Math.atan2(r.z - s.z, r.x - s.x) + 1.9;
-        offer(4 - far(s.x, s.z) * 0.6 + rng(), '', s.x + Math.cos(a) * (s.r + 0.9), s.z + Math.sin(a) * (s.r + 0.9));
+        // Everybody would be at the tree all the time: it is in the middle of everything.
+        const worth = (s.kind === 'tree' ? 2.2 : 4) - far(s.x, s.z) * 0.6 + rng();
+        offer(worth, '', s.x + Math.cos(a) * (s.r + 0.9), s.z + Math.sin(a) * (s.r + 0.9));
       }
       return;
     }

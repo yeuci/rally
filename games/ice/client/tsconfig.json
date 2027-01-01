@@ -9,7 +9,7 @@
     "moduleDetection": "force",
     "types": ["vite/client", "node"],
     // The shared rules are compiled from source (same as the Vite alias), so prediction never runs stale code.
-    "paths": { "@rally/game-stairs-server": ["../server/src/index.ts"] }
+    "paths": { "@rally/game-ice-server": ["../server/src/index.ts"] }
   },
   "include": ["src", "test", "../scripts", "vite.config.ts"]
 }

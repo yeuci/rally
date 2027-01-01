@@ -122,7 +122,9 @@ describe('ScarfRoom', () => {
     send(a.room, 'act', { match: 1, seq: 3, at: 0, kind: 'steer', dir: 2, go: false });
     send(b.room, 'dev', { cmd: 'length', name: 'guest-Bob', metres: 12 });
     send(b.room, 'dev', { cmd: 'place', name: 'guest-Bob', x: 3.5, z: 11 });
-    await waitFor(() => me(b.room).length >= 12 && Math.abs(me(b.room).ez + 1) < 2, 'the end of it is known');
+    const end = () => me(b.room);
+    // Where it was before he was put there is still known for a moment.
+    await waitFor(() => Math.hypot(end().ex - 3.5, end().ez + 1) < 0.5, 'the end of it is known');
     send(a.room, 'dev', { cmd: 'place', name: 'guest-Alice', x: me(b.room).ex, z: me(b.room).ez });
     await waitFor(() => me(a.room).prey === b.room.sessionId && me(b.room).thief === a.room.sessionId, 'caught');
     await waitFor(() => me(b.room).length < 11 && me(a.room).length > 5.5, 'unravelling');

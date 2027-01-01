@@ -58,6 +58,8 @@ export const PICK = 0.75;
 export const GOLD_EVERY = 22 * FRAME_HZ;
 export const GOLD_LENGTH = 5;
 
+/** In frames divisible by this the room tells where everybody's end lies. */
+export const ENDS_EVERY = 12;
 /** How far ahead of the server's clock an action may be dated, in frames: it then happens there exactly when it did on
  * the player's phone. */
 export const MAX_LEAD = 18;

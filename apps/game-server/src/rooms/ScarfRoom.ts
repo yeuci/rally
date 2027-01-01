@@ -3,6 +3,7 @@ import {
   BOT_NAMES,
   BotDriver,
   ClientMessage,
+  ENDS_EVERY,
   ScarfMatch,
   MAX_PLAYERS,
   MAX_ACTIONS_PER_SECOND,
@@ -222,7 +223,6 @@ export class ScarfRoom extends RallyRoom<ScarfState> {
 
   /** One fixed step: bots think, simulate, mirror into the schema, report a finished match. */
   step(dt: number) {
-    this.ticks++;
     this.bots.think();
     const events = this.match.step(dt);
     if (events.some((e) => e.type === 'phase' && e.phase === 'ready')) {
@@ -237,7 +237,6 @@ export class ScarfRoom extends RallyRoom<ScarfState> {
     }
   }
 
-  private ticks = 0;
   /** Mirror the match into the synchronized state. */
   private sync() {
     const m = this.match;
@@ -272,8 +271,8 @@ export class ScarfRoom extends RallyRoom<ScarfState> {
       if (!q) continue;
       const { x, z, vx, vz, dir, go, length, dashAt, prey, thief } = q;
       Object.assign(sp, { x, z, vx, vz, dir, go, length, dashAt, prey, thief });
-      // Often enough to put right what a page has drawn by itself.
-      if (this.ticks % 6 === 0) Object.assign(sp, { ex: q.yarn.end.x, ez: q.yarn.end.z });
+      // Often enough to put right what a page has drawn by itself, and in frames that it can tell.
+      if (m.square!.frame % ENDS_EVERY === 0) Object.assign(sp, { ex: q.yarn.end.x, ez: q.yarn.end.z });
     }
     for (const id of [...s.players.keys()]) if (!m.players.has(id)) s.players.delete(id);
   }
