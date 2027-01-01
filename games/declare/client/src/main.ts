@@ -787,6 +787,12 @@ if (import.meta.env.DEV) {
       scene.spot(x, y, p);
       return p;
     },
+    /** The thing a finger there would pick up, or null: another may lie on top of the one that is meant. */
+    under(x: number, y: number) {
+      const id = scene.grab(x, y);
+      scene.drop();
+      return id;
+    },
     /** Set best matches (stars) by hand, e.g. to unlock a mode in the e2e. */
     setBests(bests: Partial<Progress['bests']>) {
       save.update((d) => {

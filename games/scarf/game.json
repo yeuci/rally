@@ -1,0 +1,82 @@
+{
+  "id": "scarf",
+  "version": "0.1.0",
+  "title": "Loose Thread",
+  "description": "The longest scarf wins, so grab the end of somebody else's and run. Pick up wool on the Christmas market to knit your own longer, or catch a loose end and unravel it into yours. Somebody at your scarf? Dash, or run round a lamp post: the thread snaps. 90 seconds, and whoever has the longest scarf wins. 2–6 players.",
+  "genres": ["party", "action"],
+  "icon": "art/icon.webp",
+  "cover": "art/cover.webp",
+  "feature": "art/feature.webp",
+  "screenshots": ["art/shot-1.webp", "art/shot-2.webp", "art/shot-3.webp"],
+  "engine": "playcanvas",
+  "entry": "index.html",
+  "orientation": "portrait",
+  "players": {
+    "min": 2,
+    "max": 6
+  },
+  "modes": ["quick", "browser", "private"],
+  "server": {
+    "room": "scarf",
+    "minVersion": 13
+  },
+  "sdk": "^0.1",
+  "ageRating": "4+",
+  "leaderboards": [
+    {
+      "id": "wins",
+      "sort": "desc",
+      "mode": "total"
+    },
+    {
+      "id": "length",
+      "sort": "desc"
+    }
+  ],
+  "achievements": [
+    {
+      "key": "first_win",
+      "title": "Warm and Cosy",
+      "hidden": false,
+      "description": "Win a match.",
+      "icon": "🧣"
+    },
+    {
+      "key": "comeback",
+      "title": "Knit One, Purl Two",
+      "hidden": false,
+      "description": "Win after being last with thirty seconds to go.",
+      "icon": "🧶"
+    },
+    {
+      "key": "not_a_stitch",
+      "title": "Not a Stitch Lost",
+      "hidden": false,
+      "description": "Win a whole match without losing any of your scarf.",
+      "icon": "🪡"
+    },
+    {
+      "key": "long_story",
+      "title": "Long Story",
+      "hidden": false,
+      "description": "Have a scarf of 35 metres.",
+      "icon": "📏"
+    },
+    {
+      "key": "sticky_fingers",
+      "title": "Sticky Fingers",
+      "hidden": false,
+      "description": "Catch twenty loose ends in one match.",
+      "icon": "🧤"
+    },
+    {
+      "key": "slippery",
+      "title": "Off the Hook",
+      "hidden": false,
+      "description": "Shake off eighteen thieves in one match.",
+      "icon": "🏮"
+    }
+  ],
+  "capabilities": [],
+  "minAppVersion": "0.0.0"
+}

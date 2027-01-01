@@ -156,9 +156,18 @@ async function main() {
     assert.match(await page.textContent('#panel-title'), /^Hide the /);
     console.log(`✓ pass-and-play for two; Player 1 takes the phone: "${await page.textContent('#panel-title')}"`);
 
-    // 3. Drag what is forbidden across the case; a tap turns it.
+    // 3. Drag a thing across the case; a tap turns it.
     await pictures(page, 50); // the things drop in
-    const c = await page.evaluate(() => ({ ...window.__declare.sim.contraband(0) }));
+    // Every match is dealt anew, and things may lie on top of each other: one whose middle is free.
+    const c = await page.evaluate(() => {
+      const k = window.__declare;
+      const free = k.sim.bag.find((p) => {
+        const at = k.where(p.x, p.y);
+        return k.under(at.x, at.y) === p.id;
+      });
+      return free ? { ...free } : null;
+    });
+    assert.ok(c, 'something lies on top');
     const from = await where(page, c.x, c.y);
     const to = await where(page, c.x > 0 ? -0.8 : 0.8, 0);
     await page.mouse.move(from.x, from.y);

@@ -14,6 +14,7 @@ import { NorthdaleRoom } from './rooms/NorthdaleRoom.js';
 import { OutnumberRoom } from './rooms/OutnumberRoom.js';
 import { OverrunRoom } from './rooms/OverrunRoom.js';
 import { IceRoom } from './rooms/IceRoom.js';
+import { ScarfRoom } from './rooms/ScarfRoom.js';
 import { StairsRoom } from './rooms/StairsRoom.js';
 import { SumoRoom } from './rooms/SumoRoom.js';
 import { SurgeRoom } from './rooms/SurgeRoom.js';
@@ -33,6 +34,7 @@ export const rooms = {
   golf: defineRoom(GolfRoom, { gameId: 'golf', maxClients: 8 }),
   stairs: defineRoom(StairsRoom, { gameId: 'stairs', maxClients: 6 }),
   ice: defineRoom(IceRoom, { gameId: 'ice', maxClients: 6 }),
+  scarf: defineRoom(ScarfRoom, { gameId: 'scarf', maxClients: 6 }),
 };
 
 export type RoomRegistry = typeof rooms;
