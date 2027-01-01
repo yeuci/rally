@@ -13,6 +13,7 @@ The single Colyseus deployment (architecture §6). One Room class per game, regi
 | `keep`      | `rooms/KeepRoom.ts`      | games/keep (rules in `@rally/game-keep-server`; server v8, 1–4 p)           |
 | `nap`       | `rooms/NapRoom.ts`       | games/nap (rules in `@rally/game-nap-server`; server v9, 2–8 p)             |
 | `golf`      | `rooms/GolfRoom.ts`      | games/golf (rules in `@rally/game-golf-server`; server v10, 2–8 p)          |
+| `stairs`    | `rooms/StairsRoom.ts`    | games/stairs (rules in `@rally/game-stairs-server`; server v11, 2–6 p)      |
 
 ```bash
 pnpm dev:server                          # tsx watch src/dev.ts (NODE_ENV=development), http://localhost:2567

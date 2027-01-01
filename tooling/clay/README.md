@@ -1,7 +1,8 @@
 # tooling/clay
 
 Sculpts and lights the models of a Rally game with Python and Blender's `bpy`, without opening Blender. The results are
-small enough for a phone. `games/lift`, `games/declare` and `games/golf` are made with it.
+small enough for a phone. `games/lift`,
+`games/declare`, `games/golf` and `games/stairs` are made with it.
 
 This is not a pnpm package, and neither CI nor a game's build needs it: games commit the packed results. You only need
 it to change a model.
@@ -36,6 +37,9 @@ python clips.py <rig.glb> <out.glb> <clip>…                             # the 
 `character.py` writes a skinned mesh of a few thousand triangles and three textures: the colour, a normal map with the
 detail of the sculpture, and a mask (red: where a player's colour goes, green: roughness, blue: metal).
 
+The paint is baked from as far away as the light copy strays from the sculpture (`apart` in `transfer.py`), and the log
+says which parts needed more than usual. A part that strays far looks angular too: give it more triangles.
+
 ## Things
 
 Things without a skeleton are sculpted the same way, but share one texture sheet, so a whole suitcase full of them is one
@@ -56,7 +60,10 @@ reflections. `games/lift/scripts/sculpt/room.py` puts them together; `--look` re
 
 `games/golf/scripts/sculpt/village.py` does the same out of doors, eight times over: `lightmap` takes a `name` per scene
 and a `detail` by object, so the grass you play on gets a finer light map than the houses behind it, and `export` knows
-materials whose pictures are shared (`elsewhere`). It also throws away the faces its camera can never see.
+materials whose pictures are shared (`elsewhere`).
+
+`scenery.py` puts copies of a sheet's things into such a scene (`load_sheet`, `place`) and throws away the faces a camera
+that only looks one way can never see (`split_unseen`), more than a third of the triangles.
 
 ## Files
 
@@ -74,6 +81,7 @@ materials whose pictures are shared (`elsewhere`). It also throws away the faces
 | `joinery.py`   | Building a room.                                     |
 | `surfaces.py`  | Painted, tiling materials.                           |
 | `bake.py`      | Light map, reflections and the export of a room.     |
+| `scenery.py`   | A sheet's things in a room; dropping unseen faces.   |
 
 Afterwards a game packs the results with `tooling/model-pipeline` (`compact` stores the numbers in 8 and 16 bits).
 Python here is formatted with `black -l 120`.

@@ -13,6 +13,7 @@ import { NapRoom } from './rooms/NapRoom.js';
 import { NorthdaleRoom } from './rooms/NorthdaleRoom.js';
 import { OutnumberRoom } from './rooms/OutnumberRoom.js';
 import { OverrunRoom } from './rooms/OverrunRoom.js';
+import { StairsRoom } from './rooms/StairsRoom.js';
 import { SumoRoom } from './rooms/SumoRoom.js';
 import { SurgeRoom } from './rooms/SurgeRoom.js';
 import { SushiRoom } from './rooms/SushiRoom.js';
@@ -29,6 +30,7 @@ export const rooms = {
   keep: defineRoom(KeepRoom, { gameId: 'keep', maxClients: 4 }),
   nap: defineRoom(NapRoom, { gameId: 'nap', maxClients: 8 }),
   golf: defineRoom(GolfRoom, { gameId: 'golf', maxClients: 8 }),
+  stairs: defineRoom(StairsRoom, { gameId: 'stairs', maxClients: 6 }),
 };
 
 export type RoomRegistry = typeof rooms;

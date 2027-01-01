@@ -9,6 +9,8 @@ import os
 
 import bpy
 import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 from PIL import Image
 
 ops, data = bpy.ops, bpy.data
@@ -89,6 +91,15 @@ def lay_out(pairs, margin=0.004):
     )
 
 
+def apart(high, low):
+    """How far the light copy gets from the sculpture, at the middle of its faces and edges."""
+    tree = BVHTree.FromObject(high, bpy.context.evaluated_depsgraph_get())
+    co = [v.co for v in low.data.vertices]
+    spots = [sum((co[i] for i in p.vertices), Vector()) / len(p.vertices) for p in low.data.polygons]
+    spots += [(co[a] + co[b]) / 2 for a, b in (e.vertices for e in low.data.edges)]
+    return max(tree.find_nearest(p)[3] for p in spots)
+
+
 def bake(clay, rounds, out, name, size=1024, say=print, reach=1.0):
     """The three textures. `rounds`: lists of (sculpture, light copy) baked together; parts that touch each other go in
     different rounds, so neighbours do not get in the way."""
@@ -122,6 +133,14 @@ def bake(clay, rounds, out, name, size=1024, say=print, reach=1.0):
     settings.normal_space = "TANGENT"
     everything = [o for pairs in rounds for pair in pairs for o in pair]
     os.makedirs(out, exist_ok=True)
+    # Rays set out far enough from a coarse copy to meet the sculpture, or there would be holes in the paint.
+    cages = {}
+    for pairs in rounds:
+        for high, low in pairs:
+            near = reach * (0.006 if high["thin"] else 0.02)
+            cages[low.name] = max(near, min(near * 4, apart(high, low) * 1.25))
+            if cages[low.name] > near:
+                say(f"{high.name}: baked from {cages[low.name]:.3f} away instead of {near:.3f}")
     for kind, color, empty, samples, wide in (
         ("color", shaded.outputs[2], (0.3, 0.3, 0.3, 1), 4, size),
         ("mask", points["orm"].outputs[0], (0, 0.6, 0, 1), 4, size // 2),
@@ -149,8 +168,8 @@ def bake(clay, rounds, out, name, size=1024, say=print, reach=1.0):
                 high.hide_render = low.hide_render = False
             for high, low in pairs:
                 only(high, low)
-                settings.cage_extrusion = reach * (0.006 if high["thin"] else 0.02)
-                settings.max_ray_distance = reach * (0.014 if high["thin"] else 0.05)
+                settings.cage_extrusion = cages[low.name]
+                settings.max_ray_distance = cages[low.name] * 2 + reach * (0.002 if high["thin"] else 0.01)
                 ops.object.bake(type="EMIT" if color else "NORMAL")
             for high, low in pairs:
                 high.hide_render = low.hide_render = True
