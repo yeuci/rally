@@ -317,6 +317,8 @@ export interface HarnessHandlerDeps {
 // Same limits as apps/mobile/src/game-host/handlers.ts (which mirror the game_saves check constraints).
 const SLOT_RE = /^[A-Za-z0-9_-]{1,32}$/;
 const MAX_SAVE_BYTES = 65_536;
+const FRIENDS_SLOT = 'friends-';
+const MAX_FRIENDS_SAVE_BYTES = 8192;
 const SAVE_PUTS_PER_MINUTE = 10;
 /** apps/mobile/src/game-host/handlers.ts PROGRESS_LIMITS_PER_MINUTE. */
 const PROGRESS_LIMITS_PER_MINUTE = { submit: 30, top: 60, unlock: 60 } as const;
@@ -324,7 +326,8 @@ const PROGRESS_LIMITS_PER_MINUTE = { submit: 30, top: 60, unlock: 60 } as const;
 /**
  * Same behaviour as apps/mobile/src/game-host/handlers.ts (slot/size validation, save.put rate limit,
  * CONFLICT on a stale ifVersion), with browser-backed pieces: `session.join` matchmakes against a real
- * Colyseus, `save.*` persists in localStorage.
+ * Colyseus, `save.*` persists in localStorage. Every other `?name=` of this browser counts as a friend for
+ * `save.friends`.
  * `leaderboard.*` / `achievement.unlock` run against localStorage (progress.ts) and are validated against the
  * manifest: a game that declares no leaderboards (achievements) gets NOT_SUPPORTED, an undeclared board id or key
  * INVALID_PARAMS, a game with a `server` gets NOT_SUPPORTED for `leaderboard.submit` (its room writes results).
@@ -480,6 +483,10 @@ export function createHarnessHandlers(deps: HarnessHandlerDeps): RequestHandlers
       if (new TextEncoder().encode(json).byteLength >= MAX_SAVE_BYTES) {
         throw new HostError('INVALID_PARAMS', 'save data exceeds 64 KB');
       }
+      const shared = slot.startsWith(FRIENDS_SLOT);
+      if (shared && new TextEncoder().encode(json).byteLength >= MAX_FRIENDS_SAVE_BYTES) {
+        throw new HostError('INVALID_PARAMS', 'save data that friends can read exceeds 8 KB');
+      }
       if (!putBucket.tryTake()) {
         throw new HostError('RATE_LIMITED', `save.put is limited to ${SAVE_PUTS_PER_MINUTE} per minute`);
       }
@@ -489,8 +496,13 @@ export function createHarnessHandlers(deps: HarnessHandlerDeps): RequestHandlers
       }
       const version = current + 1;
       deps.saves.set(slot, { data: JSON.parse(json) as unknown, version });
+      if (shared) deps.saves.share?.(slot, deps.user, JSON.parse(json) as unknown);
       return { version };
     },
+
+    'save.friends': ({ slot, limit: count }) => ({
+      entries: (deps.saves.shared?.(slot) ?? []).filter((e) => e.userId !== deps.user.id).slice(0, count),
+    }),
 
     'leaderboard.submit': ({ boardId, score }) => {
       if (deps.room) {
@@ -584,13 +596,25 @@ export interface SaveEntry {
 export interface SaveStore {
   get(slot: string): SaveEntry | undefined;
   set(slot: string, entry: SaveEntry): void;
+  /** What each name of this browser last put into a `friends-…` slot, newest first. */
+  share?(slot: string, user: HarnessUser, data: unknown): void;
+  shared?(slot: string): SharedSave[];
   clear(): void;
+}
+
+export interface SharedSave {
+  userId: string;
+  username: string;
+  data: unknown;
+  updatedAt: string;
 }
 
 /** Per-game save slots in localStorage (`rally-harness:save:<gameId>:<slot>`), in memory if storage is blocked. */
 export function localSaveStore(gameId: string): SaveStore {
   const prefix = `rally-harness:save:${gameId}:`;
+  const sharedPrefix = `rally-harness:friends:${gameId}:`;
   const memory = new Map<string, SaveEntry>();
+  const sharedMemory = new Map<string, SharedSave[]>();
   const storage = (() => {
     try {
       const s = window.localStorage;
@@ -617,12 +641,27 @@ export function localSaveStore(gameId: string): SaveStore {
       }
       storage.setItem(prefix + slot, JSON.stringify(entry));
     },
+    share(slot, user, data) {
+      const all = this.shared!(slot).filter((e) => e.userId !== user.id);
+      const next = [{ userId: user.id, username: user.username, data, updatedAt: new Date().toISOString() }, ...all];
+      if (storage) storage.setItem(sharedPrefix + slot, JSON.stringify(next));
+      else sharedMemory.set(slot, next);
+    },
+    shared(slot) {
+      if (!storage) return sharedMemory.get(slot) ?? [];
+      try {
+        return JSON.parse(storage.getItem(sharedPrefix + slot) ?? '[]') as SharedSave[];
+      } catch {
+        return [];
+      }
+    },
     clear() {
       memory.clear();
+      sharedMemory.clear();
       if (!storage) return;
       for (let i = storage.length - 1; i >= 0; i--) {
         const key = storage.key(i);
-        if (key?.startsWith(prefix)) storage.removeItem(key);
+        if (key?.startsWith(prefix) || key?.startsWith(sharedPrefix)) storage.removeItem(key);
       }
     },
   };

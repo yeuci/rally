@@ -202,6 +202,10 @@ signal; the test `signup without birth_date metadata is refused` pins that behav
 
 - Every table has RLS. Clients read the catalog (`published` only), any profile (signed in), and their own
   saves/stats/consents/favorites. Saves and stats are written only through `save_put` / `record_play`.
+- `20270101000100_friends_saves.sql` (pinned by `test/friends-saves.test.ts`): save slots named `friends-…` can be read
+  by the writer's accepted friends through `friends_saves(p_game_id, p_slot, p_limit)` (linked accounts only; newest
+  first; nobody blocked either way, nobody whose `privacy.games` is `private`). Such a slot holds less than 8 KB. The
+  table stays owner-only, and every other slot stays private.
 - `20261029000100_m1_grants.sql` states the table/column/function privileges explicitly instead of relying
   on Supabase's "grant everything to anon/authenticated" defaults. Notably, `profiles` is updatable only in
   `username`, `display_name`, `avatar_url`, `bio`, `privacy`, which is what keeps `id` and `birth_date`

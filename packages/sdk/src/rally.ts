@@ -104,6 +104,12 @@ export class Rally {
     get: (slot: string) => this.client.request('save.get', { slot }),
     put: (slot: string, data: unknown, opts: { ifVersion?: number } = {}) =>
       this.client.request('save.put', { slot, data, ifVersion: opts.ifVersion }),
+    /**
+     * What the player's friends last saved in `slot`, newest first. Only slots named `friends-…` are shared (under
+     * 8 KB each). The data was written on somebody else's device: check it like any input, never show free text from
+     * it. Rejects with NOT_SUPPORTED / UNKNOWN_METHOD on hosts without it.
+     */
+    friends: (slot: string, opts: { limit?: number } = {}) => this.client.request('save.friends', { slot, ...opts }),
   };
 
   readonly leaderboard = {

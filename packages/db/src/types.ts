@@ -1983,6 +1983,15 @@ export type Database = {
           user_id: string
         }[]
       }
+      friends_saves: {
+        Args: { p_game_id: string; p_limit?: number; p_slot: string }
+        Returns: {
+          data: Json
+          updated_at: string
+          user_id: string
+          username: string
+        }[]
+      }
       friendship_with: { Args: { p_user_id: string }; Returns: string }
       game_live_counts: {
         Args: never

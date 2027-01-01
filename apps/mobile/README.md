@@ -341,7 +341,7 @@ one `onExit`: the game's `exit()`, the close button / back, or `finish('unmount'
    `achievement.unlock(key)` → `unlock_achievement` → `{ unlocked, alreadyHad }`; like a submit it waits for the
    session start, and without a session (the server only grants new unlocks while one exists) it answers
    `NOT_SUPPORTED`. Server `INVALID` → `INVALID_PARAMS`; a `save_put` `RATE_LIMITED` stays `RATE_LIMITED`.
-4. **Host rate limits** (per launch, token buckets, before any RPC): `save.put` 10/min, `save.get` 60/min,
+4. **Host rate limits** (per launch, token buckets, before any RPC): `save.put` 10/min, `save.get` 60/min, `save.friends` 20/min,
    `leaderboard.submit` 30/min, `leaderboard.top` 60/min, `achievement.unlock` 60/min, and `session.join` 6/min with
    one call in flight at a time (each one matchmakes with the user's JWT and reserves a seat; the matchmaking
    request times out after 15 s). The server applies its own on top.

@@ -182,3 +182,16 @@ test('menu.players is a fire-and-forget event; Escape opens the menu (not on rep
   key('Escape');
   assert.equal(opens(), 1);
 });
+
+test('save.friends: the friends slot, a default limit, and a private slot is refused before it is sent', async () => {
+  const { rally, sent, deliver } = fakeHost();
+  const p = rally.save.friends('friends-monster');
+  await tick();
+  assert.deepEqual(sent.at(-1)!.params, { slot: 'friends-monster', limit: 50 });
+  const entries = [{ userId: 'u2', username: 'ben', data: { body: 'tub' }, updatedAt: '2027-01-01T00:00:00Z' }];
+  deliver({ id: sent.at(-1)!.id, kind: 'res', method: 'save.friends', params: { entries } });
+  assert.deepEqual(await p, { entries });
+  const before = sent.length;
+  await assert.rejects(rally.save.friends('main'), /INVALID_PARAMS|friends-/);
+  assert.equal(sent.length, before);
+});
