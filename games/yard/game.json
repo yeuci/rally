@@ -1,0 +1,82 @@
+{
+  "id": "yard",
+  "version": "0.1.0",
+  "title": "Not in My Yard",
+  "description": "It has snowed, and the easiest place for your snow is next door. Drive a little plough round a cul-de-sac and push your snow over the fence, heave a whole heap onto a neighbour's head, or leave it in the road for the council to throw into somebody else's garden. Two minutes, and whoever has the least snow wins. 2–6 players.",
+  "genres": ["party", "action"],
+  "icon": "art/icon.webp",
+  "cover": "art/cover.webp",
+  "feature": "art/feature.webp",
+  "screenshots": ["art/shot-1.webp", "art/shot-2.webp", "art/shot-3.webp"],
+  "engine": "playcanvas",
+  "entry": "index.html",
+  "orientation": "portrait",
+  "players": {
+    "min": 2,
+    "max": 6
+  },
+  "modes": ["quick", "browser", "private"],
+  "server": {
+    "room": "yard",
+    "minVersion": 14
+  },
+  "sdk": "^0.1",
+  "ageRating": "4+",
+  "leaderboards": [
+    {
+      "id": "wins",
+      "sort": "desc",
+      "mode": "total"
+    },
+    {
+      "id": "dumped",
+      "sort": "desc"
+    }
+  ],
+  "achievements": [
+    {
+      "key": "first_win",
+      "title": "Good Fences",
+      "hidden": false,
+      "description": "Win a match.",
+      "icon": "🏡"
+    },
+    {
+      "key": "comeback",
+      "title": "Turned the Drift",
+      "hidden": false,
+      "description": "Win after having the deepest snow with forty seconds to go.",
+      "icon": "❄️"
+    },
+    {
+      "key": "spotless",
+      "title": "Spotless",
+      "hidden": false,
+      "description": "Win a whole match with at most 4 centimetres in your garden.",
+      "icon": "🧹"
+    },
+    {
+      "key": "generous",
+      "title": "Generous Neighbour",
+      "hidden": false,
+      "description": "Leave 1,200 kilos in other people's gardens in one match.",
+      "icon": "🎁"
+    },
+    {
+      "key": "special_delivery",
+      "title": "Special Delivery",
+      "hidden": false,
+      "description": "Bury four neighbours in one match.",
+      "icon": "📦"
+    },
+    {
+      "key": "salt_of_the_earth",
+      "title": "Salt of the Earth",
+      "hidden": false,
+      "description": "Get three sacks of salt in one match.",
+      "icon": "🧂"
+    }
+  ],
+  "capabilities": [],
+  "minAppVersion": "0.0.0"
+}

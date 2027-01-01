@@ -14,6 +14,7 @@ import {
 
 /** Dust, sparks and confetti: one mesh of soft or square flecks facing the camera, one draw. Colours are linear light. */
 
+/** At most so many at once, unless the game asks for more. */
 const MAX = 220;
 
 interface Fleck {
@@ -48,6 +49,8 @@ export interface Burst {
   grow?: number;
   drag?: number;
   solid?: boolean;
+  /** All of them this way, on top of everything else: a spray. */
+  toward?: readonly [number, number, number];
 }
 
 export class Flecks {
@@ -55,17 +58,21 @@ export class Flecks {
   private readonly list: Fleck[] = [];
   private readonly mesh: Mesh;
   private readonly entity: Entity;
-  private readonly position = new Float32Array(MAX * 12);
-  private readonly color = new Float32Array(MAX * 16);
+  private readonly max: number;
+  private readonly position: Float32Array;
+  private readonly color: Float32Array;
   private shown = -1;
 
-  constructor(app: Application, parent: Entity) {
+  constructor(app: Application, parent: Entity, max = MAX) {
     const device = app.graphicsDevice;
+    this.max = max;
+    this.position = new Float32Array(max * 12);
+    this.color = new Float32Array(max * 16);
     this.mesh = new Mesh(device);
-    this.mesh.clear(true, false, MAX * 4, MAX * 6);
-    const uv = new Float32Array(MAX * 8);
-    const index = new Uint16Array(MAX * 6);
-    for (let i = 0; i < MAX; i++)
+    this.mesh.clear(true, false, max * 4, max * 6);
+    const uv = new Float32Array(max * 8);
+    const index = new Uint16Array(max * 6);
+    for (let i = 0; i < max; i++)
       index.set(
         [0, 1, 2, 0, 2, 3].map((k) => i * 4 + k),
         i * 6,
@@ -103,14 +110,15 @@ export class Flecks {
   burst(at: Readonly<Vec3> | { x: number; y: number; z: number }, b: Burst) {
     if (!this.enabled) return;
     const r = () => Math.random() * 2 - 1;
-    for (let i = 0; i < b.count && this.list.length < MAX; i++) {
+    const [tx, ty, tz] = b.toward ?? [0, 0, 0];
+    for (let i = 0; i < b.count && this.list.length < this.max; i++) {
       this.list.push({
         x: at.x + r() * b.spread[0],
         y: at.y + r() * b.spread[1],
         z: at.z + r() * b.spread[2],
-        vx: r() * b.speed,
-        vy: b.up * (0.5 + Math.random() * 0.8),
-        vz: r() * b.speed * 0.6,
+        vx: r() * b.speed + tx,
+        vy: b.up * (0.5 + Math.random() * 0.8) + ty,
+        vz: r() * b.speed * 0.6 + tz,
         size: b.size * (0.6 + Math.random() * 0.8),
         grow: b.grow ?? 0,
         fall: b.fall ?? 0,

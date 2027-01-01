@@ -15,5 +15,6 @@
  * - 11: the `stairs` room (games/stairs `server.minVersion` 11).
  * - 12: the `ice` room (games/ice `server.minVersion` 12).
  * - 13: the `scarf` room (games/scarf `server.minVersion` 13).
+ * - 14: the `yard` room (games/yard `server.minVersion` 14).
  */
-export const SERVER_VERSION = 13;
+export const SERVER_VERSION = 14;

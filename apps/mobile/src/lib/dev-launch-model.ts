@@ -49,6 +49,7 @@ export const DEV_GAME_PRESETS: readonly DevGamePreset[] = [
   { id: 'stairs', title: 'Mind the Step', port: 5208, room: 'stairs', orientation: 'portrait' },
   { id: 'ice', title: 'Thin Ice', port: 5209, room: 'ice', orientation: 'portrait' },
   { id: 'scarf', title: 'Loose Thread', port: 5210, room: 'scarf', orientation: 'portrait' },
+  { id: 'yard', title: 'Not in My Yard', port: 5212, room: 'yard', orientation: 'portrait' },
   { id: 'rings', title: 'Unlink', port: 5204, room: null, orientation: 'portrait' },
   { id: 'lift', title: 'Room for One More', port: 5205, room: null, orientation: 'portrait' },
   { id: 'declare', title: 'Nothing to Declare', port: 5206, room: null, orientation: 'portrait' },

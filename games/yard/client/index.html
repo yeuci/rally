@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#dfe6f6" />
+    <title>Not in My Yard</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <canvas id="stage" aria-label="The street: drag to drive"></canvas>
+    <div id="hud">
+      <div id="tags"></div>
+      <div class="topbar">
+        <button id="exit" class="exit" type="button" aria-label="Leave the game">✕</button>
+        <div id="mine" class="mine" aria-live="off" hidden></div>
+        <div id="clock" class="clock" hidden></div>
+      </div>
+      <div id="scores" class="scores"></div>
+      <div id="stick" class="stick" hidden><i id="knob"></i></div>
+      <button id="heave" class="heave" type="button" hidden><span>Heave!</span></button>
+      <div id="tip" class="tip" hidden></div>
+      <div id="banner" class="banner" hidden>
+        <div id="banner-title" class="banner-title"></div>
+        <div id="banner-sub" class="banner-sub"></div>
+        <button id="start" class="start" type="button" hidden>Start the match</button>
+      </div>
+      <div id="paused" class="veil" hidden><div class="veil-title">Paused</div></div>
+      <div id="loading" class="veil solid">
+        <div class="veil-title">Not in My Yard</div>
+        <div class="bar"><i id="loading-bar"></i></div>
+        <div class="veil-status" aria-live="polite">
+          <span id="loading-label">Starting the game</span><span id="loading-detail"></span>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
