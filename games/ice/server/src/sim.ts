@@ -105,6 +105,8 @@ export class Ice {
     const d = DIR[w.dir]!;
     w.vx = f32(w.vx + (d[0] * fast - w.vx) * GRIP);
     w.vz = f32(w.vz + (d[1] * fast - w.vz) * GRIP);
+    // Standing still is standing still: nothing to send.
+    if (!fast && w.vx * w.vx + w.vz * w.vz < 4e-4) w.vx = w.vz = 0;
     let x = w.x + w.vx / FRAME_HZ;
     let z = w.z + w.vz / FRAME_HZ;
     const { field } = this;
@@ -187,7 +189,7 @@ export class Ice {
   }
   private cast(w: Walker, floe: number) {
     w.mode = Mode.ride;
-    w.until = this.frame + rideFrames(this.frame - this.goAt);
+    w.until = this.frame + rideFrames(this.frame - this.goAt, this.field.mass);
     w.floe = floe;
     w.sawing = false;
   }

@@ -41,9 +41,15 @@ export const SCAN = 3;
 export const CRUMB = 40;
 /** On a piece that has come off: this long to get back, … */
 export const RIDE_FRAMES = 78;
-/** … and less and less of it once the sun is out, `frames` after the start. */
-export const rideFrames = (frames: number) =>
-  Math.max(14, RIDE_FRAMES - Math.floor((Math.max(0, frames - THAW_FROM) / FRAME_HZ) * 3.2));
+/** … less and less of it once the sun is out, `frames` after the start, and when there is little ice left to get to. */
+export const rideFrames = (frames: number, mass: number) =>
+  Math.max(
+    14,
+    Math.min(
+      RIDE_FRAMES - Math.floor((Math.max(0, frames - THAW_FROM) / FRAME_HZ) * 3.2),
+      Math.floor(14 + Math.max(0, mass - 40) * 0.3),
+    ),
+  );
 
 // --- the sun -----------------------------------------------------------------------------------------------------
 /** From here on, in frames after the start, it gnaws at the shore … */

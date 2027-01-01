@@ -1,10 +1,13 @@
 import {
+  type Arm,
   type Burst,
   Flecks,
+  armOf,
   clayMaterial,
   makeBlobMaterial,
   makeSurroundings,
   meshesOf,
+  reach,
   setSeatColor,
 } from '@rally/game-kit';
 import { BALL, HOLES, type Hole, type SimEvent, heightAt, isWet } from '@rally/game-golf-server';
@@ -28,7 +31,7 @@ import {
 import { type Course, type Kit, makeCourse } from './course.ts';
 import { type Actor, LOOKS, SIZES, makeCast } from './golfers.ts';
 import type { ClipName, Models } from './models.ts';
-import { type Arm, armOf, clubRotation, reach, swingAt } from './stance.ts';
+import { clubRotation, swingAt } from './stance.ts';
 
 /** What the hole looks like: it is told where the balls are (forecast.ts) and never decides anything. */
 
