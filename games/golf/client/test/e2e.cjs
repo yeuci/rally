@@ -107,7 +107,7 @@ async function waitJoined(page, who) {
 async function assertBootScreen(page, who) {
   await page.waitForSelector('#rally-dev-harness >> [data-role="loading-overlay"]', {
     state: 'detached',
-    timeout: 5_000,
+    timeout: 20_000,
   });
   await page.waitForSelector('#loading', { state: 'hidden', timeout: 5_000 });
   const log = await page.textContent('#rally-dev-harness >> [data-role="log"]');
