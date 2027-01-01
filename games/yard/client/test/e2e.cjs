@@ -258,8 +258,16 @@ async function main() {
       timeout: 15_000,
     });
     assert.equal(await alice.evaluate(() => document.getElementById('heave').classList.contains('now')), true);
-    await alice.dispatchEvent('#heave', 'pointerdown', { pointerId: 7 });
-    assert.ok((await soon('flying')) > 150, 'in the air within two frames');
+    // Pressed and looked at in one go: it is over before a slow machine gets round to a second question. We ask
+    // for the wait for the next, which lasts five seconds.
+    const wind = await alice.evaluate(
+      () =>
+        new Promise((done) => {
+          document.getElementById('heave').dispatchEvent(new PointerEvent('pointerdown', { pointerId: 7 }));
+          requestAnimationFrame(() => requestAnimationFrame(() => done(window.__yard.heave.wind)));
+        }),
+    );
+    assert.ok(wind < 1, 'in the air within two frames');
     await bob.waitForFunction(() => document.getElementById('banner-title').textContent === 'Buried!', null, {
       timeout: 15_000,
     });

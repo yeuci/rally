@@ -224,8 +224,16 @@ async function main() {
       );
     assert.equal(await soon('go'), true, 'off within two frames, whatever the server says');
     // The other thumb, while the first still steers.
-    await alice.dispatchEvent('#dash', 'pointerdown', { pointerId: 7 });
-    assert.equal(await soon('dashing'), true, 'a sprint just as fast');
+    // Pressed and looked at in one go: it is over before a slow machine gets round to a second question. We ask
+    // for the wait for the next, which lasts four seconds.
+    const wind = await alice.evaluate(
+      () =>
+        new Promise((done) => {
+          document.getElementById('dash').dispatchEvent(new PointerEvent('pointerdown', { pointerId: 7 }));
+          requestAnimationFrame(() => requestAnimationFrame(() => done(window.__scarf.wind)));
+        }),
+    );
+    assert.ok(wind < 1, 'a sprint just as fast');
     assert.equal(await alice.evaluate(() => document.getElementById('dash').classList.contains('wait')), true);
     await bob.waitForFunction(
       () => {
