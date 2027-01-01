@@ -10,7 +10,7 @@
 // friends read reached the harness); a second player (?name=ben) who meets the first one's monster, who then reads of it;
 // exitRequested → save → exit("host"); and ?nohost plays standalone.
 // Every page runs the dev-only ?lowfx=1 mode (≤ 15 fps, DPR 1, no MSAA or shadows): CI renders WebGL in software.
-// Env: STITCH_URL, E2E_SCREENSHOT=<png path> (default <tmp>/stitch.png).
+// Env: STITCH_URL, E2E_SCREENSHOT=<png path> (default <tmp>/stitch.png), E2E_SLOW=<times slower>.
 'use strict';
 
 const { spawn } = require('node:child_process');
@@ -22,6 +22,9 @@ const { chromium } = require('playwright');
 const ROOT = path.resolve(__dirname, '../../../..');
 const STITCH_URL = process.env.STITCH_URL || 'http://localhost:5211/';
 const SCREENSHOT = process.env.E2E_SCREENSHOT || path.join(os.tmpdir(), 'stitch.png');
+
+/** E2E_SLOW=12 makes the page so many times slower, like a busy CI runner. */
+const SLOW = Number(process.env.E2E_SLOW || 1);
 
 const started = [];
 
@@ -75,19 +78,42 @@ const local = (page, key) => page.evaluate((k) => JSON.parse(localStorage.getIte
 const at = (page, what) => page.evaluate((w) => window.__stitch.touch(w), what);
 const mode = (page, wanted) => page.waitForFunction((w) => window.__stitch.mode === w, wanted, { timeout: 30_000 });
 
+/** Until the camera has stopped gliding and the seam (or a thing on a shelf) stays where it is: a slow machine needs
+ * seconds for what takes a moment elsewhere. */
+const steady = (page, what) =>
+  page.evaluate(
+    (w) =>
+      new Promise((done, fail) => {
+        const end = performance.now() + 40_000;
+        let [last, calm] = [null, 0];
+        const next = () => {
+          const k = window.__stitch;
+          const p = w === 'seam' ? k.seam() : k.touch(w);
+          calm = p && last && Math.hypot(p.x - last.x, p.y - last.y) < 1 ? calm + 1 : 0;
+          last = p;
+          if (calm >= 8) done();
+          else if (performance.now() > end) fail(new Error(`never came to rest: ${JSON.stringify(w)}`));
+          else requestAnimationFrame(next);
+        };
+        next();
+      }),
+    what,
+  );
 /** From a shelf onto the monster, as a finger would. */
 async function drag(page, from, to) {
+  await steady(page, from);
   const a = await at(page, from);
   const b = await at(page, to);
   assert.ok(a && b, `nothing to drag from ${JSON.stringify(from)} to ${JSON.stringify(to)}`);
   await page.mouse.move(a.x, a.y);
   await page.mouse.down();
   for (let i = 1; i <= 6; i++) await page.mouse.move(a.x + ((b.x - a.x) * i) / 6, a.y + ((b.y - a.y) * i) / 6);
-  await page.waitForFunction((slot) => window.__stitch.dragging?.snap === slot, to.slot, { timeout: 5_000 });
+  await page.waitForFunction((slot) => window.__stitch.dragging?.snap === slot, to.slot, { timeout: 20_000 });
   await page.mouse.up();
 }
 /** One swipe of the needle across the seam. */
 async function swipe(page, back) {
+  await steady(page, 'seam');
   const s = await page.evaluate(() => window.__stitch.seam());
   const k = back ? -1 : 1;
   await page.mouse.move(s.x - s.nx * 45 * k, s.y - s.ny * 45 * k);
@@ -123,6 +149,10 @@ async function main() {
       page.on('console', (m) => {
         if (m.type() === 'error') errors.push(m.text());
       });
+      if (SLOW > 1) {
+        const session = await context.newCDPSession(page);
+        await session.send('Emulation.setCPUThrottlingRate', { rate: SLOW });
+      }
       await page.goto(`${STITCH_URL}?lowfx=1${query}`);
       await page.waitForSelector('#loading', { state: 'hidden', timeout: 90_000 });
       // The panel lies over the buttons.
@@ -150,17 +180,14 @@ async function main() {
     await mode(page, 'bench');
     assert.equal(await probe(page, 'teaching'), true);
     assert.match(await page.textContent('#strip'), /Legs first/);
-    await page.waitForTimeout(700);
     await drag(page, { spare: 0 }, { slot: 'legs' });
     await page.waitForFunction(() => window.__stitch.sewing?.slot === 'legs');
-    await page.waitForTimeout(700);
     await swipe(page, false);
     await swipe(page, true);
-    await page.waitForFunction(() => window.__stitch.sewing?.made === 2, null, { timeout: 5_000 });
+    await page.waitForFunction(() => window.__stitch.sewing?.made === 2, null, { timeout: 20_000 });
     await page.click('[data-act="done"]');
     await page.waitForFunction(() => !window.__stitch.sewing);
     assert.match(await page.textContent('#strip'), /goose/);
-    await page.waitForTimeout(900);
     await drag(page, { spare: 0 }, { slot: 'topL' });
     await page.click('[data-act="done"]');
     assert.deepEqual(
@@ -175,7 +202,7 @@ async function main() {
     // 3. The card shows the other one in the ring; pausing stops everything.
     await page.click('#foe');
     await page.waitForFunction(() => document.getElementById('strip').hidden);
-    await page.waitForFunction(() => !document.getElementById('strip').hidden, null, { timeout: 30_000 });
+    await page.waitForFunction(() => !document.getElementById('strip').hidden, null, { timeout: 90_000 });
     await page.evaluate(() =>
       window.__rally.recv(
         JSON.stringify({ v: 1, nonce: window.__rally.nonce, id: 'x', kind: 'evt', method: 'pause', params: {} }),
