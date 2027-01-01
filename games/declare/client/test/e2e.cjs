@@ -179,10 +179,24 @@ async function main() {
     assert.equal(moved.id, c.id, 'picked up what the finger was on');
     assert.ok(Math.abs(moved.x - c.x) > 0.5, `moved from ${c.x.toFixed(2)} to ${moved.x.toFixed(2)}`);
     await pictures(page, 40); // it settles
-    const on = await where(page, moved.x, moved.y);
+    // On a pile it lies higher, and so further up the screen than its place in the case says: aim at where it is.
+    const on = await page.evaluate(({ id, x, y }) => {
+      const k = window.__declare;
+      const at = k.where(x, y);
+      for (let d = 0; d <= 40; d += 4)
+        for (const [dx, dy] of [
+          [0, -d],
+          [0, d],
+          [-d, 0],
+          [d, 0],
+        ])
+          if (k.under(at.x + dx, at.y + dy) === id) return { x: at.x + dx, y: at.y + dy };
+      return null;
+    }, moved);
+    assert.ok(on, 'the moved thing can be tapped');
     await page.mouse.click(on.x, on.y);
     const turned = await top(page);
-    assert.equal(turned.id, c.id);
+    assert.equal(turned.id, c.id, 'tapped the thing that was moved');
     assert.ok(Math.abs(Math.abs(turned.angle - moved.angle) - Math.PI / 4) < 0.01, 'a tap turns it by 45°');
     console.log('✓ drag moves a thing, a tap turns it');
 
