@@ -10,5 +10,6 @@ export {
   meshesOf,
   setSeatColor,
 } from './cast.ts';
+export { type Arm, armOf, reach } from './arms.ts';
 export { type Burst, Flecks, makeBlobMaterial } from './flecks.ts';
 export { loadPicture, pictureTexture, type PictureOptions, reflectionsTexture } from './pictures.ts';

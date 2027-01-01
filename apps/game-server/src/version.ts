@@ -13,5 +13,6 @@
  * - 9: the `nap` room (games/nap `server.minVersion` 9).
  * - 10: the `golf` room (games/golf `server.minVersion` 10).
  * - 11: the `stairs` room (games/stairs `server.minVersion` 11).
+ * - 12: the `ice` room (games/ice `server.minVersion` 12).
  */
-export const SERVER_VERSION = 11;
+export const SERVER_VERSION = 12;

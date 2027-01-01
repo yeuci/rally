@@ -1,0 +1,82 @@
+{
+  "id": "ice",
+  "version": "0.1.0",
+  "title": "Thin Ice",
+  "description": "Saw the ice out from under your friends. Your saw cuts wherever you walk: go from shore to shore, or round in a ring, and the smaller piece breaks off and floats away with everybody on it. They have a second to jump back, and so have you, if you stood on the wrong side. The last one dry gets the fish, and three fish win. 2–6 players.",
+  "genres": ["party", "action"],
+  "icon": "art/icon.webp",
+  "cover": "art/cover.webp",
+  "feature": "art/feature.webp",
+  "screenshots": ["art/shot-1.webp", "art/shot-2.webp", "art/shot-3.webp"],
+  "engine": "playcanvas",
+  "entry": "index.html",
+  "orientation": "portrait",
+  "players": {
+    "min": 2,
+    "max": 6
+  },
+  "modes": ["quick", "browser", "private"],
+  "server": {
+    "room": "ice",
+    "minVersion": 12
+  },
+  "sdk": "^0.1",
+  "ageRating": "4+",
+  "leaderboards": [
+    {
+      "id": "wins",
+      "sort": "desc",
+      "mode": "total"
+    },
+    {
+      "id": "dunks",
+      "sort": "desc"
+    }
+  ],
+  "achievements": [
+    {
+      "key": "first_win",
+      "title": "Top of the Floe",
+      "hidden": false,
+      "description": "Win a match.",
+      "icon": "🐟"
+    },
+    {
+      "key": "bone_dry",
+      "title": "Bone Dry",
+      "hidden": false,
+      "description": "Win a match without going under once.",
+      "icon": "🧣"
+    },
+    {
+      "key": "two_birds",
+      "title": "Two Birds, One Saw",
+      "hidden": false,
+      "description": "Send two rivals under with a single cut.",
+      "icon": "🐧"
+    },
+    {
+      "key": "lumberjack",
+      "title": "Lumberjack",
+      "hidden": false,
+      "description": "Send six rivals under in one match.",
+      "icon": "🪚"
+    },
+    {
+      "key": "wrong_side",
+      "title": "The Wrong Side",
+      "hidden": false,
+      "description": "Go under by your own saw.",
+      "icon": "🤦"
+    },
+    {
+      "key": "wet_socks",
+      "title": "Wet Socks",
+      "hidden": false,
+      "description": "Get back on the ice in the very last moment.",
+      "icon": "🧦"
+    }
+  ],
+  "capabilities": [],
+  "minAppVersion": "0.0.0"
+}
